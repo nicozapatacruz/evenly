@@ -39,6 +39,16 @@ Reglas:
   propia (timing/red real, no hay forma de testearlo automático) --
   pendiente, ver `PENDIENTES.md`.
 
+  **Mismo día, bug encontrado probando:** el guardado seguía tardando ~3s
+  en cerrar la pantalla -- la escritura en sí ya era instantánea, pero casi
+  30 pantallas hacen `await reload()`/`await evenCapital.reload()` después
+  de guardar, y eso esperaba la reconciliación COMPLETA (`runFullSync`)
+  antes de devolver el control. Arreglado en un solo lugar (`reload` en
+  `evenCapitalData.js`), no en cada pantalla: ya no espera el sync, lo
+  dispara en segundo plano y devuelve el control al instante -- un fallo
+  ahí no se le reporta al usuario (es mantenimiento de fondo, el guardado
+  real ya sucedió antes), se reintenta solo en el próximo reload.
+
 - Realtime en EvenGroup: `GroupView` (`EvenGroupTab.jsx`) ya refrescaba el
   grupo abierto al volver de segundo plano (`visibilitychange`/`focus`),
   pero no mientras estaba en primer plano sin interrupción y otro miembro

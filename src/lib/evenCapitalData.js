@@ -258,10 +258,26 @@ export function useEvenCapital(userId) {
   // gate de "Trayendo datos" — ver ReconnectSyncGate en EvenlyApp.jsx):
   // acá queda como función para que cada pantalla la siga llamando después
   // de guardar, igual que ya hacía antes.
-  const reload = useCallback(async () => {
+  //
+  // NO espera el sync completo (2026-12-13, ver "Escrituras siempre
+  // optimistas" en PENDIENTES.md) -- casi 30 pantallas hacen
+  // `await reload()` después de guardar, y la escritura en sí ya es
+  // instantánea (offlineSupabase.js); si esto siguiera bloqueando hasta que
+  // termine TODA la reconciliación, el guardado se seguiría sintiendo tan
+  // lento como antes, solo que esperando otra cosa. Se dispara en segundo
+  // plano y listo -- un fallo acá no se le reporta al usuario (es
+  // mantenimiento de fondo, el guardado real ya sucedió antes de llamar a
+  // esto), se reintenta solo en el próximo reload()/sync.
+  const reload = useCallback(() => {
     if (!userId || !getIsOnline()) return;
-    const { runFullSync } = await import("./syncEngine.js");
-    await runFullSync(userId);
+    (async () => {
+      try {
+        const { runFullSync } = await import("./syncEngine.js");
+        await runFullSync(userId);
+      } catch (e) {
+        console.error("reload: no se pudo sincronizar en segundo plano", e);
+      }
+    })();
   }, [userId]);
 
   return {

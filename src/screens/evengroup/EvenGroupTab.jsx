@@ -138,7 +138,16 @@ export default function EvenGroupTab({
           loading={loading}
           session={session}
           evenCapital={evenCapital}
-          onOpen={(id) => { setView({ screen: "group", groupId: id }); reloadGroup(id); }}
+          onOpen={(id) => {
+            setView({ screen: "group", groupId: id });
+            // reloadGroup refresca la vista del grupo en sí, pero no
+            // reconcilia por su cuenta hacia Money Manager -- sin esto, un
+            // gasto ajeno guardado mientras no mirabas el grupo (y sin un
+            // broadcast de Realtime en curso, ver más abajo) nunca se
+            // reconciliaba al simple hecho de entrar a mirarlo.
+            reloadGroup(id);
+            evenCapital?.reload();
+          }}
           onNewExpense={() => setView({ screen: "newExpense" })}
           isOnline={isOnline}
           showError={showError}
@@ -1504,19 +1513,20 @@ function GroupView({ group, session, evenCapital, onRefresh, onBack, onAddExpens
   const [tab, setTab] = useState("activity"); // activity | balances | individual
   useScrollToTopOnChange(tab);
 
-  // Red de respaldo (ya existía): otro miembro puede haber agregado/editado
-  // un gasto desde su propio teléfono mientras vos tenías este grupo
-  // abierto — esto refresca al volver de segundo plano (cambiar de app,
-  // apagar/prender pantalla). Sigue cubriendo el caso de que el canal de
-  // Realtime de abajo se caiga o pierda un evento en silencio: en el peor
-  // caso, el cambio se ve recién al volver de segundo plano, nunca se pierde
-  // ni rompe nada.
-  const [visible, setVisible] = useState(() => document.visibilityState === "visible");
+  // Red de respaldo: otro miembro puede haber agregado/editado un gasto
+  // desde su propio teléfono mientras vos tenías este grupo abierto -- esto
+  // refresca al volver de segundo plano (cambiar de app, apagar/prender
+  // pantalla). La suscripción de Realtime que avisa en caliente vive a
+  // nivel de toda la app (ver EvenlyApp.jsx, escucha TODOS tus grupos, no
+  // solo el que tengas abierto); esto de acá sigue cubriendo el caso de que
+  // ese canal se haya desconectado mientras la app estaba en segundo plano
+  // (se corta a propósito ahí, ver mismo archivo) y se haya perdido algún
+  // aviso: en el peor caso, el cambio se ve recién al volver, nunca se
+  // pierde ni rompe nada. onRefresh por sí solo no reconcilia hacia Money
+  // Manager, por eso también evenCapital.reload() acá.
   useEffect(() => {
     const onVisibilityChange = () => {
-      const nowVisible = document.visibilityState === "visible";
-      setVisible(nowVisible);
-      if (nowVisible) onRefresh();
+      if (document.visibilityState === "visible") { onRefresh(); evenCapital?.reload(); }
     };
     document.addEventListener("visibilitychange", onVisibilityChange);
     window.addEventListener("focus", onVisibilityChange);
@@ -1524,35 +1534,7 @@ function GroupView({ group, session, evenCapital, onRefresh, onBack, onAddExpens
       document.removeEventListener("visibilitychange", onVisibilityChange);
       window.removeEventListener("focus", onVisibilityChange);
     };
-  }, [onRefresh]);
-
-  // Realtime: mientras este grupo está abierto Y la app en primer plano, un
-  // trigger en expenses/payments (ver broadcast_group_changes en Supabase)
-  // avisa por este canal cuando algo cambia -- se usa solo como señal para
-  // volver a pedir el grupo entero (reloadGroup, vía onRefresh), no se
-  // parchea fila por fila: para el tamaño de grupo de hoy, repetir el fetch
-  // completo es más simple y no cuesta nada. Solo en primer plano (se
-  // desuscribe al pasar a segundo plano) para no mantener una conexión
-  // abierta sin necesidad -- al volver, el efecto de arriba ya refresca una
-  // vez por las dudas, y este se vuelve a suscribir de cero.
-  //
-  // onRefresh por sí solo NO alcanza para que el gasto de otro aparezca
-  // también en Money Manager: eso requiere reconciliar (evenCapital.reload,
-  // ver refreshEvenCapital en este mismo archivo), un paso aparte que
-  // ninguna de las dos reconstrucciones de arriba dispara. Se llama siempre
-  // que llega un aviso, sin filtrar por si te involucra a vos -- a esta
-  // escala no vale la pena parsear el payload del broadcast para evitarlo.
-  useEffect(() => {
-    if (!isOnline || !visible) return;
-    const channel = supabase
-      .channel(`group:${group.id}`, { config: { private: true } })
-      .on("broadcast", { event: "*" }, () => {
-        onRefresh();
-        evenCapital?.reload();
-      })
-      .subscribe();
-    return () => { supabase.removeChannel(channel); };
-  }, [group.id, isOnline, visible, onRefresh, evenCapital?.reload]);
+  }, [onRefresh, evenCapital?.reload]);
   const [selectedMember, setSelectedMember] = useState(group.members.find((m) => !m.deleted)?.id || null);
   const { members, expenses, payments = [] } = group;
   const myMemberId = members.find((m) => m.linkedUserId === session?.userId)?.id;

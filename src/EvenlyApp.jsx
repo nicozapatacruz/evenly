@@ -714,6 +714,58 @@ function AppShell({ session, onLogout, refreshProfile, patchSession }) {
   const { groups, loading, reloadGroup, deleteGroup, reload: reloadGroups } = useGroups(session.userId);
   const evenCapital = useEvenCapital(session.userId);
   const isOnline = useConnectivity();
+
+  // Solo primer plano, para no mantener una conexión abierta sin necesidad
+  // (ver efecto de Realtime más abajo, es el único que la usa).
+  const [appVisible, setAppVisible] = useState(() => document.visibilityState === "visible");
+  useEffect(() => {
+    const onVisibilityChange = () => setAppVisible(document.visibilityState === "visible");
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    window.addEventListener("focus", onVisibilityChange);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      window.removeEventListener("focus", onVisibilityChange);
+    };
+  }, []);
+
+  // Realtime de EvenGroup: un trigger en expenses/payments (ver
+  // broadcast_group_changes en Supabase) avisa por un canal "group:<id>"
+  // cuando algo cambia -- a nivel de TODA la app (no solo mientras estás
+  // parado adentro de un grupo puntual), para que un cambio ajeno se vea
+  // reflejado sin importar en qué pantalla estés (ej. en Transacciones de
+  // Money Manager). Un solo WebSocket subyacente para todos los canales
+  // (no uno por grupo) — solo en primer plano, para no gastar conexión sin
+  // necesidad; se desconecta al pasar a segundo plano (la red de respaldo
+  // de visibilitychange, en GroupView y acá mismo, cubre lo que se haya
+  // perdido mientras tanto).
+  //
+  // `groupIdsKey` (no `groups` directo) como dependencia: `groups` cambia
+  // de referencia en CADA reload (incluido el que dispara este mismo
+  // efecto), lo que recrearía los canales en cada aviso -- solo nos
+  // importa reaccionar a cambios en el CONJUNTO de grupos (entrar/salir de
+  // uno), no en su contenido.
+  const groupIdsKey = (groups || []).map((g) => g.id).sort().join(",");
+  // Reconciliar hacia Money Manager (evenCapital.reload, la cascada
+  // completa) es más pesado que refrescar un solo grupo -- si llegan varios
+  // avisos seguidos (alguien cargando varios gastos de corrido), se
+  // agrupan en una sola reconciliación en vez de una por aviso.
+  const reconcileTimerRef = useRef(null);
+  useEffect(() => {
+    if (!isOnline || !appVisible || !groupIdsKey) return;
+    const ids = groupIdsKey.split(",");
+    const channels = ids.map((id) => supabase
+      .channel(`group:${id}`, { config: { private: true } })
+      .on("broadcast", { event: "*" }, () => {
+        reloadGroup(id);
+        clearTimeout(reconcileTimerRef.current);
+        reconcileTimerRef.current = setTimeout(() => evenCapital?.reload(), 1500);
+      })
+      .subscribe());
+    return () => {
+      clearTimeout(reconcileTimerRef.current);
+      channels.forEach((c) => supabase.removeChannel(c));
+    };
+  }, [isOnline, appVisible, groupIdsKey, reloadGroup, evenCapital?.reload]);
   // Banner de sincronización (no bloqueante, ver ReconnectSyncGate) — al
   // arrancar (si hay señal) y en toda transición offline→online. El efecto
   // de abajo reacciona solo a

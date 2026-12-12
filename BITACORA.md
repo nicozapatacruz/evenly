@@ -37,6 +37,21 @@ Reglas:
   Manager sin refrescar la página entera -- agregado ese llamado también en
   el mismo handler del canal.
 
+  **Mismo día, corrección de alcance:** probado de nuevo, encontrado que la
+  suscripción solo servía parado DENTRO del grupo puntual -- en otra
+  pantalla (ej. Transacciones de Money Manager) no había nada escuchando.
+  Subida la suscripción a nivel de toda la app (`EvenlyApp.jsx`, dentro de
+  `AppShell`): ahora escucha el canal de TODOS los grupos del usuario (un
+  solo WebSocket subyacente, no uno por grupo) mientras la app esté en
+  primer plano, sin importar en qué pantalla esté parado. De paso se
+  encontró y corrigió un bug relacionado: simplemente ENTRAR a un grupo
+  (`onOpen` en `EvenGroupTab.jsx`) nunca reconciliaba hacia Money Manager
+  por sí solo (solo refrescaba la vista del grupo) -- ahora también llama
+  `evenCapital.reload()`. Se agregó además un debounce de 1.5s a la
+  reconciliación disparada por Realtime (no al refresco del grupo en sí,
+  que es liviano) para que varios avisos seguidos (alguien cargando varios
+  gastos de corrido) no disparen una reconciliación completa por cada uno.
+
 - Pull incremental de EvenCapital (el 3ro de los 3 arreglos de
   performance, en realidad -- la entrada de abajo que dice "3ro" está mal
   rotulada, era el 2do). Requirió migración de base: `updated_at` +

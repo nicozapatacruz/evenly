@@ -346,6 +346,13 @@ Fotos adjuntas a transacciones. Sacado del backlog activo 2026-09-30 — sin se�
 
 </details>
 
+- [ ] **Hacer que `reconcileEvenGroup` sea incremental (por `updated_at`), no diff completo**
+<details open><summary>Ver detalle</summary>
+
+Agregado 2026-12-13, charlando sobre el costo real de Realtime en EvenGroup (ver `BITACORA.md`). `reconcileEvenGroup` (`evenGroupSync.js`) recalcula TODO el historial de gastos/pagos del grupo cada vez que corre — por diseño, documentado en el propio código: EvenGroup no tiene `updated_at` en `expenses`/`payments` y algunos borrados son físicos, así que hoy la única forma confiable de detectar qué cambió es recalcular todo y comparar. Esto no es un problema de escala de USUARIOS (cada reconciliación es acotada al tamaño de UN grupo, nunca a toda la plataforma) — es un problema de escala de HISTORIAL: si algún grupo puntual acumula años de gastos, cada reconciliación (la dispare Realtime, una mutación propia, o el sync normal) se vuelve más pesada con el tiempo. Hoy ningún grupo de Nicolas/Paulina está cerca de ese tamaño, así que no es urgente. El arreglo, si hace falta en algún momento, sería el mismo patrón que ya se usó para EvenCapital (ver pull incremental de `syncEngine.js`, misma fecha): agregar `updated_at` a `expenses`/`payments` + un cursor, y resolver el mismo problema de borrados físicos que esa vez se resolvió pasando esas 2 tablas a borrado blando.
+
+</details>
+
 - [ ] **Subcategorías (jerarquía padre/hijo)**
 <details open><summary>Ver detalle</summary>
 

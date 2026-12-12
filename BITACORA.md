@@ -29,9 +29,13 @@ Reglas:
   pasar a segundo plano o salir, se resuscribe solo al volver); cualquier
   evento recibido solo dispara un refresco del grupo entero (`onRefresh`),
   no se parchea fila por fila. Sin test automático (es casi enteramente
-  conexión/suscripción en vivo, no hay lógica pura que testear) -- falta
-  correr el SQL del trigger + la política de `realtime.messages` en
-  Supabase y probar con 2 dispositivos reales, ver `PENDIENTES.md`.
+  conexión/suscripción en vivo, no hay lógica pura que testear) -- SQL
+  corrido y deployado, probado con 2 dispositivos: el refresco DENTRO del
+  grupo (EvenGroup) salió bien de una. Faltaba un paso: `onRefresh` no
+  dispara la reconciliación hacia Money Manager (`evenCapital.reload`), así
+  que un gasto ajeno aparecía al toque en EvenGroup pero NO en Money
+  Manager sin refrescar la página entera -- agregado ese llamado también en
+  el mismo handler del canal.
 
 - Pull incremental de EvenCapital (el 3ro de los 3 arreglos de
   performance, en realidad -- la entrada de abajo que dice "3ro" está mal

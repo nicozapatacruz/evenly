@@ -1535,14 +1535,24 @@ function GroupView({ group, session, evenCapital, onRefresh, onBack, onAddExpens
   // desuscribe al pasar a segundo plano) para no mantener una conexión
   // abierta sin necesidad -- al volver, el efecto de arriba ya refresca una
   // vez por las dudas, y este se vuelve a suscribir de cero.
+  //
+  // onRefresh por sí solo NO alcanza para que el gasto de otro aparezca
+  // también en Money Manager: eso requiere reconciliar (evenCapital.reload,
+  // ver refreshEvenCapital en este mismo archivo), un paso aparte que
+  // ninguna de las dos reconstrucciones de arriba dispara. Se llama siempre
+  // que llega un aviso, sin filtrar por si te involucra a vos -- a esta
+  // escala no vale la pena parsear el payload del broadcast para evitarlo.
   useEffect(() => {
     if (!isOnline || !visible) return;
     const channel = supabase
       .channel(`group:${group.id}`, { config: { private: true } })
-      .on("broadcast", { event: "*" }, () => onRefresh())
+      .on("broadcast", { event: "*" }, () => {
+        onRefresh();
+        evenCapital?.reload();
+      })
       .subscribe();
     return () => { supabase.removeChannel(channel); };
-  }, [group.id, isOnline, visible, onRefresh]);
+  }, [group.id, isOnline, visible, onRefresh, evenCapital?.reload]);
   const [selectedMember, setSelectedMember] = useState(group.members.find((m) => !m.deleted)?.id || null);
   const { members, expenses, payments = [] } = group;
   const myMemberId = members.find((m) => m.linkedUserId === session?.userId)?.id;

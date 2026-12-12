@@ -17,6 +17,28 @@ Reglas:
 
 ## 2026-12-13
 
+- Escrituras siempre optimistas en Money Manager (plan acordado de antes,
+  ver "Escrituras siempre optimistas" en `PENDIENTES.md` para el detalle
+  completo): `offlineSupabase.js` ya nunca espera la red, con señal o sin
+  ella -- escribe en Dexie + encola y devuelve el control de inmediato, la
+  subida real corre en segundo plano vía `write_queue`. De paso: segundo
+  chequeo de cola en `pullEvenCapitalIntoLocal` justo antes de tocar Dexie
+  (`syncEngine.js`); duplicado de Marcadores detectado localmente contra
+  Dexie con la misma fórmula exacta del índice único del servidor
+  (`mm_bookmarks_unique`), ya no espera el error 23505 del servidor;
+  `writeQueue.js` distingue un fallo permanente (código SQLSTATE real, ej.
+  índice único) de uno transitorio (sin señal/timeout) -- el permanente
+  pasa a "failed" y se avisa con un cartel nuevo (`FailedWritesBanner.jsx`,
+  Reintentar/Descartar), el transitorio se sigue reintentando en silencio.
+  Encontrado en el camino (no estaba en el plan original): con escrituras
+  siempre encoladas, hacía falta que la cola se empuje sola (antes el
+  "online" viajaba solo) -- `enqueue()` ahora dispara su propio drenado
+  (debounce 300ms, con guard de concurrencia) en vez de depender de que
+  cada pantalla llame a `reload()` después de guardar. Con tests
+  (`writeQueue.test.js`, `bookmarksData.test.js`). Falta probar en carne
+  propia (timing/red real, no hay forma de testearlo automático) --
+  pendiente, ver `PENDIENTES.md`.
+
 - Realtime en EvenGroup: `GroupView` (`EvenGroupTab.jsx`) ya refrescaba el
   grupo abierto al volver de segundo plano (`visibilitychange`/`focus`),
   pero no mientras estaba en primer plano sin interrupción y otro miembro

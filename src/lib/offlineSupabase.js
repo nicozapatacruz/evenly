@@ -1,20 +1,22 @@
-import { supabase } from "./supabaseClient.js";
 import { db } from "./localDb.js";
 import { enqueue, generateLocalId } from "./writeQueue.js";
-import { getIsOnline } from "./connectivity.js";
-import { withTimeout } from "./fetchTimeout.js";
 
 // Shim de escritura: misma forma encadenable que ya usa todo el repo hoy
 // (`.from(t).insert(x)`, `.update(x).eq(col,val)`, `.delete().eq(col,val)`,
 // `.upsert(x,{onConflict})`, con `.in()` para el caso de borrado en cascada
 // de cuentas) — cubre exactamente el subconjunto de llamadas que existen en
-// el proyecto (confirmado por grep, nada más exótico). Con señal: pasa
-// directo a Supabase y espeja el resultado real en Dexie (para que los
-// hooks, que ahora SIEMPRE leen de Dexie, vean el cambio al instante). Sin
-// señal (o si la red falla a mitad de camino, ej. portal cautivo): escribe
-// optimista en Dexie y encola en write_queue para drenar al reconectar (ver
-// syncEngine.js). Solo tablas mm_* y sl_mm_links pasan por acá — Split
-// Ledger en sí sigue yendo directo a `supabase` (es online-only).
+// el proyecto (confirmado por grep, nada más exótico).
+//
+// SIEMPRE optimista (2026-12-13, ver "Escrituras siempre optimistas" en
+// PENDIENTES.md): escribe en Dexie + encola en write_queue y devuelve el
+// control de inmediato, haya o no señal — la subida real a Supabase corre
+// 100% en segundo plano, vía la cola que drena syncEngine.js (con su
+// propio timeout, ver writeQueue.js). Antes, con señal, esto esperaba la
+// ida y vuelta real (hasta 1.8s) antes de devolver el control a la
+// pantalla — "local-first" solo se SENTÍA así estando offline. Solo
+// tablas mm_* y sl_mm_links pasan por acá — Split Ledger en sí sigue
+// yendo directo a `supabase` (es online-only, varios miembros escriben el
+// mismo grupo).
 class OfflineQueryBuilder {
   constructor(table) {
     this.table = table;
@@ -45,30 +47,7 @@ class OfflineQueryBuilder {
     return idFilter.mode === "in" ? idFilter.vals : [idFilter.val];
   }
 
-  async _mirrorToLocal(rows) {
-    const list = Array.isArray(rows) ? rows : (rows ? [rows] : []);
-    for (const row of list) {
-      if (this._op === "delete") await db.table(this.table).delete(row.id);
-      else await db.table(this.table).put(row);
-    }
-  }
-
-  async _executeOnline(signal) {
-    let q = supabase.from(this.table);
-    if (this._op === "insert") q = q.insert(this._payload);
-    else if (this._op === "update") { q = q.update(this._payload); for (const f of this._filters) q = f.mode === "in" ? q.in(f.col, f.vals) : q.eq(f.col, f.val); }
-    else if (this._op === "delete") { q = q.delete(); for (const f of this._filters) q = f.mode === "in" ? q.in(f.col, f.vals) : q.eq(f.col, f.val); }
-    else if (this._op === "upsert") q = q.upsert(this._payload, { onConflict: this._opts?.onConflict });
-    // Siempre pedimos la fila real de vuelta (aunque el caller no haya
-    // encadenado .select()), para poder espejarla completa en Dexie.
-    q = q.select().abortSignal(signal);
-    const { data, error, status } = await q;
-    if (!error) await this._mirrorToLocal(data);
-    const shaped = this._single ? (Array.isArray(data) ? data[0] : data) : data;
-    return { data: shaped, error, status };
-  }
-
-  async _executeOffline() {
+  async _execute() {
     if (this._op === "insert") {
       const row = { id: generateLocalId(), ...this._payload };
       await db.table(this.table).put(row);
@@ -102,21 +81,6 @@ class OfflineQueryBuilder {
       return { data: this._single ? row : [row], error: null };
     }
     return { data: null, error: null };
-  }
-
-  async _execute() {
-    // getIsOnline(): último resultado conocido del probe de connectivity.js,
-    // no navigator.onLine solo — evita reintentar (y esperar los reintentos
-    // con backoff de supabase-js) contra una red que ya sabemos caída.
-    if (getIsOnline()) {
-      const { data, error, status } = await withTimeout((signal) => this._executeOnline(signal));
-      // status===0: el pedido nunca llegó al servidor (red caída a mitad de
-      // camino, ej. portal cautivo) -- supabase-js NO tira excepción en ese
-      // caso, solo así se distingue de un error real de Postgres (que sí
-      // trae un status HTTP real y hay que propagar, no encolar).
-      if (!error || status !== 0) return { data, error };
-    }
-    return await this._executeOffline();
   }
 }
 

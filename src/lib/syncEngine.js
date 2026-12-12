@@ -96,6 +96,16 @@ async function pullEvenCapitalIntoLocal(userId) {
     return pullEvenCapitalIntoLocal(userId);
   }
 
+  // Segundo chequeo de la cola (ver "Escrituras siempre optimistas" en
+  // PENDIENTES.md): algo pudo haberse encolado recién, mientras el fetch de
+  // arriba estaba en curso -- runFullSync ya chequeó ANTES de llamar acá,
+  // pero esa ventana entre ese chequeo y el `await db.transaction` de abajo
+  // sigue abierta. Si pasó, no se toca nada local todavía -- se reintenta
+  // en el próximo ciclo, para no reemplazar/mezclar sobre un guardado recién
+  // encolado que todavía no subió.
+  const pendingNow = await db.write_queue.where("status").equals("pending").count();
+  if (pendingNow > 0) return;
+
   const tables = MM_TABLES.map((name) => db.table(name));
   await db.transaction("rw", db.mm_settings, ...tables, db.sync_meta, async () => {
     if (s.data) await db.mm_settings.put(s.data);

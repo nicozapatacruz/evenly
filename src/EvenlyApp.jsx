@@ -10,6 +10,8 @@ import { BookOpen, BarChart3, Coins, Divide, MoreHorizontal, MailCheck } from "l
 import { styles, globalCss } from "./lib/styles.js";
 import { Field, PasswordInput } from "./components/Shared.jsx";
 import ReconnectSyncGate from "./components/ReconnectSyncGate.jsx";
+import FailedWritesBanner from "./components/FailedWritesBanner.jsx";
+import { useFailedQueueItems } from "./lib/writeQueue.js";
 import EvenGroupTab from "./screens/evengroup/EvenGroupTab.jsx";
 import ConfigScreen from "./screens/config/ConfigScreen.jsx";
 import CuentasTab from "./screens/evencapital/CuentasTab.jsx";
@@ -714,6 +716,7 @@ function AppShell({ session, onLogout, refreshProfile, patchSession }) {
   const { groups, loading, reloadGroup, deleteGroup, reload: reloadGroups } = useGroups(session.userId);
   const evenCapital = useEvenCapital(session.userId);
   const isOnline = useConnectivity();
+  const failedQueueItems = useFailedQueueItems();
 
   // Solo primer plano, para no mantener una conexión abierta sin necesidad
   // (ver efecto de Realtime más abajo, es el único que la usa).
@@ -1184,6 +1187,7 @@ function AppShell({ session, onLogout, refreshProfile, patchSession }) {
   return (
     <div style={styles.app}>
       {syncing && <ReconnectSyncGate />}
+      <FailedWritesBanner items={failedQueueItems} />
       {toast && (
         <div
           // "error" en rojo (mismo rojo que ya usa la app en el resto de

@@ -17,6 +17,22 @@ Reglas:
 
 ## 2026-12-13
 
+- Realtime en EvenGroup: `GroupView` (`EvenGroupTab.jsx`) ya refrescaba el
+  grupo abierto al volver de segundo plano (`visibilitychange`/`focus`),
+  pero no mientras estaba en primer plano sin interrupción y otro miembro
+  guardaba algo desde el suyo. Agregado un canal de Supabase Realtime
+  (`group:<id>`), con broadcast disparado por un trigger nuevo en
+  `expenses`/`payments` del lado de Postgres (no `postgres_changes` --
+  Supabase viene recomendando dejar de usarlo para casos nuevos; se usó el
+  mismo patrón que Journest, broadcast desde trigger). Suscripción solo
+  mientras el grupo está abierto Y la app en primer plano (se desuscribe al
+  pasar a segundo plano o salir, se resuscribe solo al volver); cualquier
+  evento recibido solo dispara un refresco del grupo entero (`onRefresh`),
+  no se parchea fila por fila. Sin test automático (es casi enteramente
+  conexión/suscripción en vivo, no hay lógica pura que testear) -- falta
+  correr el SQL del trigger + la política de `realtime.messages` en
+  Supabase y probar con 2 dispositivos reales, ver `PENDIENTES.md`.
+
 - Pull incremental de EvenCapital (el 3ro de los 3 arreglos de
   performance, en realidad -- la entrada de abajo que dice "3ro" está mal
   rotulada, era el 2do). Requirió migración de base: `updated_at` +

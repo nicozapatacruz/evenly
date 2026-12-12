@@ -15,6 +15,35 @@ Reglas:
 
 ---
 
+## 2026-12-12
+
+- Primera tanda de arreglos de performance/latencia en EvenGroup↔EvenCapital
+  (diagnóstico completo a pedido de Nicolas, sin tocar Realtime todavía —
+  eso queda para una decisión aparte):
+  - Bug real (no solo lentitud): al crear un gasto con una cuenta DISTINTA
+    a la default del vínculo, el saldo de la cuenta default bajaba un
+    instante y se "corregía" solo. Causa: `EvenGroupTab.jsx` reconciliaba
+    ANTES de guardar la elección de cuenta en `sl_mm_expense_choices`, así
+    que la primera reconciliación no tenía de dónde leer la elección real y
+    usaba el default. Arreglado reordenando el guardado del gasto/pago
+    (guardar la elección de cuenta -> recién ahí reconciliar, nunca al
+    revés) -- se quitó el reconcile "temprano" que corría dentro de
+    `onSave` antes de que la elección existiera. Test nuevo en
+    `evenGroupSync.test.js` fija el contrato (la elección guardada siempre
+    le gana al default) para que esto no se rompa de nuevo sin que un test
+    lo note.
+  - `reconcileEvenGroup` (el paso más caro, recalcula toda la historia del
+    vínculo) se llamaba 4 veces por un solo gasto/pago nuevo: 2 veces por
+    el `reconcileNow` explícito + `evenCapital.reload()` de cada uno de los
+    2 call sites (guardar y, aparte, guardar la elección), y cada
+    `reload()` YA corre `reconcileEvenGroup` internamente (`runFullSync` en
+    `syncEngine.js`), duplicando el trabajo. `reconcileNow` se eliminó del
+    todo, reemplazado por un solo `refreshEvenCapital(evenCapital)` (mismo
+    fire-and-forget silencioso de antes) que solo llama `reload()`. Con el
+    reordenamiento de arriba, queda en 1 sola llamada por guardado (0 si el
+    gasto no involucra tu propio EvenCapital, antes reconciliaba igual sin
+    necesidad).
+
 ## 2026-11-26
 
 - Quitado el salto automático a "Cuenta" al dar "Ok" en la calculadora del

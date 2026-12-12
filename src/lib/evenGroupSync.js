@@ -162,8 +162,11 @@ async function ensureExpenseChoices(link, ctx, involvedKeys, choicesBySourceKey)
 
 // Qué transacciones DEBERÍAN existir para mí, mirando la regla (share +
 // préstamo si corresponde) — nunca se mezcla con qué cuenta usar, eso ya
-// viene resuelto en choicesBySourceKey.
-function computeDesiredTransactions(link, ctx, choicesBySourceKey) {
+// viene resuelto en choicesBySourceKey. Exportada (función pura, sin
+// Supabase) para poder testear sola que una elección guardada en
+// `sl_mm_expense_choices` siempre le gana a la cuenta default del vínculo
+// -- ver evenGroupSync.test.js.
+export function computeDesiredTransactions(link, ctx, choicesBySourceKey) {
   const desired = [];
 
   for (const e of ctx.expenses) {

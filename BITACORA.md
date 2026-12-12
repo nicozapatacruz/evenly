@@ -17,6 +17,18 @@ Reglas:
 
 ## 2026-12-13
 
+- Wrapper único de timeout+abort para consultas a Supabase (3er de los 3
+  arreglos gratis de performance, ver entradas de arriba) -- nuevo
+  `src/lib/fetchTimeout.js` (`withTimeout`), reemplaza las 3 copias
+  idénticas de `AbortController`+`setTimeout(1.8s)` que había sueltas en
+  `fetchProfile` (EvenlyApp.jsx), `offlineSupabase.js` y `probeOnline`
+  (connectivity.js). Suma `cancelStaleRequests()`: cuando la pestaña vuelve
+  de segundo plano (`visibilitychange` → visible), aborta cualquier pedido
+  que haya quedado colgado desde antes de minimizar, para que no pise con
+  una respuesta vieja a la consulta fresca que se dispara al volver. Con
+  tests (`fetchTimeout.test.js`): timeout real con fake timers, y
+  cancelStaleRequests abortando un pedido en curso.
+
 - Arranque "local-first" de verdad (2do de los 3 arreglos gratis de
   performance, ver entrada de ayer): si ya hay una sesión cacheada de este
   mismo usuario en este dispositivo (`loadCachedSession`), se muestra YA

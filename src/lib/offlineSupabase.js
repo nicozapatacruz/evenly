@@ -2,6 +2,7 @@ import { supabase } from "./supabaseClient.js";
 import { db } from "./localDb.js";
 import { enqueue, generateLocalId } from "./writeQueue.js";
 import { getIsOnline } from "./connectivity.js";
+import { withTimeout } from "./fetchTimeout.js";
 
 // Shim de escritura: misma forma encadenable que ya usa todo el repo hoy
 // (`.from(t).insert(x)`, `.update(x).eq(col,val)`, `.delete().eq(col,val)`,
@@ -108,10 +109,7 @@ class OfflineQueryBuilder {
     // no navigator.onLine solo — evita reintentar (y esperar los reintentos
     // con backoff de supabase-js) contra una red que ya sabemos caída.
     if (getIsOnline()) {
-      const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 1800);
-      const { data, error, status } = await this._executeOnline(controller.signal);
-      clearTimeout(timeout);
+      const { data, error, status } = await withTimeout((signal) => this._executeOnline(signal));
       // status===0: el pedido nunca llegó al servidor (red caída a mitad de
       // camino, ej. portal cautivo) -- supabase-js NO tira excepción en ese
       // caso, solo así se distingue de un error real de Postgres (que sí

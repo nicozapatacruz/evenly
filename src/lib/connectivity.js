@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { supabase } from "./supabaseClient.js";
+import { withTimeout } from "./fetchTimeout.js";
 
 // navigator.onLine + los eventos online/offline del browser no alcanzan
 // solos — dan falso positivo con un portal cautivo o un wifi conectado sin
@@ -13,29 +14,24 @@ import { supabase } from "./supabaseClient.js";
 // respuesta real del servidor, incluso un error, trae un status HTTP real).
 // Un try/catch acá no detecta nada: hay que mirar status===0 a mano.
 //
-// El abort a 1.8s (no más) es a propósito: supabase-js reintenta solo las
-// consultas GET hasta 3 veces con espera creciente (1s, 2s, 4s) antes de
-// rendirse -- sin este corte, UN solo probe tarda hasta 7s en resolverse
-// aunque la falla real (sin señal) se detecta al instante. 1.8s alcanza
-// para una sola reintentada de cortesía sin sentirse colgado.
+// El timeout de `withTimeout` (1.8s, no más) es a propósito: supabase-js
+// reintenta solo las consultas GET hasta 3 veces con espera creciente (1s,
+// 2s, 4s) antes de rendirse -- sin ese corte, UN solo probe tarda hasta 7s
+// en resolverse aunque la falla real (sin señal) se detecta al instante.
+// 1.8s alcanza para una sola reintentada de cortesía sin sentirse colgado.
 //
 // Exportada además del hook: syncEngine.js la usa para chequear de nuevo
 // justo antes de lanzar la cascada de sincronización -- así un `isOnline`
 // del lado de React que todavía no se terminó de corregir (ej. en el primer
 // render de AppShell, antes de que el efecto de useConnectivity corrija el
 // estado inicial) no alcanza a disparar esa cascada completa sin red real.
-const PROBE_TIMEOUT_MS = 1800;
-
 export async function probeOnline() {
   if (!navigator.onLine) return false;
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), PROBE_TIMEOUT_MS);
-  const { error, status } = await supabase
+  const { error, status } = await withTimeout((signal) => supabase
     .from("mm_settings")
     .select("user_id")
     .limit(1)
-    .abortSignal(controller.signal);
-  clearTimeout(timeout);
+    .abortSignal(signal));
   return !error || status !== 0;
 }
 

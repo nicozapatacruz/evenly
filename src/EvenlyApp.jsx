@@ -4,6 +4,7 @@ import { supabase } from "./lib/supabaseClient.js";
 import { offlineSupabase } from "./lib/offlineSupabase.js";
 import { db } from "./lib/localDb.js";
 import { useConnectivity, getIsOnline } from "./lib/connectivity.js";
+import { withTimeout } from "./lib/fetchTimeout.js";
 import { runFullSync } from "./lib/syncEngine.js";
 import { BookOpen, BarChart3, Coins, Divide, MoreHorizontal, MailCheck } from "lucide-react";
 import { styles, globalCss } from "./lib/styles.js";
@@ -56,21 +57,18 @@ function DiarioFiltersScreen({ filters, setFilters, groups, accounts, categories
    AUTH — usuarios, sesión, invitaciones
    ========================================================================= */
 
-// Acotada a 1.8s (mismo criterio que probeOnline en connectivity.js): sin
-// esto, sin señal, esta consulta agotaba sola los 3 reintentos automáticos
-// de supabase-js (1s + 2s + 4s = 7s) antes de rendirse — la pantalla de
-// "Cargando…" se quedaba pegada esos 7s enteros antes de poder caer al
-// fallback de sesión cacheada (ver resolveSession).
+// Con timeout (ver withTimeout en fetchTimeout.js): sin esto, sin señal,
+// esta consulta agotaba sola los 3 reintentos automáticos de supabase-js
+// (1s + 2s + 4s = 7s) antes de rendirse — la pantalla de "Cargando…" se
+// quedaba pegada esos 7s enteros antes de poder caer al fallback de sesión
+// cacheada (ver resolveSession).
 async function fetchProfile(userId) {
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 1800);
-  const { data, error } = await supabase
+  const { data, error } = await withTimeout((signal) => supabase
     .from("profiles")
     .select("username, display_name, photo_url, default_group_id, split_ledger_enabled")
     .eq("id", userId)
     .single()
-    .abortSignal(controller.signal);
-  clearTimeout(timeout);
+    .abortSignal(signal));
   if (error) throw error;
   return data;
 }

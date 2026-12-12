@@ -27,6 +27,38 @@ Lista viva de pendientes del proyecto. Reglas:
 
 ## A. Mejoras pendientes
 
+- [ ] **PRIMERO A HACER: 15 bugs encontrados por /code-review (nivel max) sobre lo de hoy, 2026-12-13**
+<details open><summary>Ver detalle</summary>
+
+Agregado 2026-12-13, al final de la sesión de escrituras optimistas/Realtime/sync incremental (ver resto de las entradas de hoy y `BITACORA.md`) — Nicolas pidió revisar línea a línea los 8 commits de hoy (`d34d648^..HEAD`) antes de confiar en ellos. Corrida `/code-review max`, 15 hallazgos confirmados (cada uno verificado independientemente, no son solo sospechas). Sin empezar a arreglar — se quedó sin uso disponible esa sesión. Orden sugerido al retomar: grupo 1 primero (duplican plata/datos reales), después grupo 2 (el cartel de fallos que se armó hoy mismo, especialmente que "Reintentar" no reintenta nada), el resto después.
+
+**Grupo 1 — pueden duplicar o perder datos reales:**
+1. `src/lib/offlineSupabase.js:50` — `_execute()` siempre optimista devuelve `{error:null}` para TODO insert/update/delete/upsert, así que un rechazo real del servidor (RLS, FK, NOT NULL, índice único) nunca llega al `try/catch` de la pantalla que llamó — muestra éxito y sigue, el error queda enterrado y anónimo en el cartel de fallos recién creado.
+2. `src/lib/evenCapitalData.js:567` — `generateDueRecurring` no tiene guard de concurrencia (a diferencia de `runCreditCardAutoPay`, que sí usa compare-and-swap por el mismo motivo) — 2 `runFullSync` superpuestos (ahora más probables, `reload()` ya no bloquea) pueden generar la misma recurrente 2 veces, transacción duplicada sin ningún error visible.
+3. `src/lib/fetchTimeout.js:32` — `cancelStaleRequests()` aborta CUALQUIER pedido en curso al volver a primer plano, pero `withTimeout` ahora también envuelve subidas de la cola (no idempotentes, no solo lecturas) — puede abortar del lado del cliente una subida que el servidor ya confirmó, y el reintento automático la duplica.
+4. `src/lib/writeQueue.js:172` — el espejo local en Dexie de la rama "update" está en un `.catch(() => {})` que traga cualquier fallo mientras igual se da la entrada por sincronizada (Dexie queda desactualizado sin rastro); insert/upsert/hard_delete no tienen ningún catch alrededor de su propio espejo, con el mismo riesgo de duplicado que el punto 3 si falla después de un insert exitoso.
+5. `src/lib/writeQueue.js:91` — `isPermanentError` solo matchea SQLSTATE de 5 caracteres; códigos propios de PostgREST (ej. `PGRST116`, 8 caracteres) se clasifican transitorios y quedan reintentándose en silencio para siempre, con riesgo de duplicado (el insert no es idempotente al reenviar).
+
+**Grupo 2 — el cartel de fallos (`FailedWritesBanner`) armado hoy mismo no funciona como se pensaba:**
+6. `src/lib/writeQueue.js:111` — **"Reintentar" no reintenta nada de verdad**: pone la entrada en "pending" pero nunca llama a `scheduleDrain()`/`drainQueue()` — el cartel la hace desaparecer dando la impresión de que se arregló, pero el cambio se puede quedar sin subir indefinidamente.
+7. `src/lib/writeQueue.js:115` — "Descartar" solo borra la entrada de la cola, nunca revierte la mutación optimista que ya quedó en Dexie — puede dejar datos fantasma hasta por 24h (el próximo resync completo de respaldo).
+8. `src/lib/writeQueue.js:44` — `compactQueue` agrupa solo dentro del mismo status ("pending"/"failed" por separado) — editar una fila cuyo insert original quedó "failed" y después tocar "Reintentar" en ese insert viejo puede pisar la edición más nueva con el payload viejo.
+9. `src/EvenlyApp.jsx:255` — `logout()` no limpia Dexie ni `write_queue` (que no tiene columna `user_id`) — si 2 personas comparten dispositivo/pestaña sin recargar la página entera entre sesiones, la segunda puede heredar los pendientes/fallos de la primera, cartel incluido.
+
+**Grupo 3 — navegación/UI:**
+10. `src/screens/evencapital/CuentasTab.jsx:512` — crear un grupo de cuentas nuevo pasa un id temporal (`tmp_`) a `onCreated`; cuando la cola drena y lo reemplaza por el id real, la pantalla puede no encontrar el grupo y rebotar sola a la lista, perdiendo cualquier formulario anidado en curso.
+11. `src/EvenlyApp.jsx:761` — desuscribirse de un canal de Realtime es asíncrono — un broadcast ya en tránsito para un grupo del que acabás de salir/perder acceso puede igual llegar después y `reloadGroup` (sin filtro de borrado/membresía) lo resucita en la lista.
+
+**Grupo 4 — Marcadores:**
+12. `src/lib/bookmarksData.js:70` — el chequeo de duplicado mira también los marcadores borrados (a propósito, para calzar con el índice único del servidor que no tiene WHERE) — recrear un marcador idéntico a uno ya borrado queda IMPOSIBLE para siempre, no existe ninguna forma de purgar/recuperar un marcador borrado.
+13. `src/lib/bookmarksData.js:72` — la detección de duplicado pasó de un chequeo autoritativo del servidor a un snapshot local — una carrera real entre 2 dispositivos creando el mismo marcador ya no se resuelve con el toast amigable de antes, ahora choca contra el índice único y aparece como fallo permanente en el cartel (mensaje crudo, Reintentar/Descartar a mano).
+
+**Grupo 5 — menores:**
+14. `src/lib/syncEngine.js:41` — `resolvePullCursor` no se protege de un valor de cursor corrupto en `sync_meta` — `new Date(cursorValue)` inválido revienta sin capturarse, abortando toda la cascada de sync en silencio hasta corregir el cursor a mano.
+15. `src/lib/syncEngine.js:107` — el segundo chequeo de cola agregado hoy angosta pero no cierra del todo la carrera entre confirmar cola vacía y el `delete`+`bulkPut` del resync completo — autocorregible solo, la fila reaparece en el siguiente ciclo.
+
+</details>
+
 - [x] ~~Brecha de seguridad en login por usuario~~
 <details><summary>Ver detalle</summary>
 

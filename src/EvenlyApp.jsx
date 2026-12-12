@@ -154,6 +154,21 @@ function useAuth() {
       const { data: { session: authSession } } = await supabase.auth.getSession();
       if (authSession?.user) {
         lastUserIdRef.current = authSession.user.id; // DEBUG TEMPORAL
+        // La app es local-first -- no tiene sentido bloquear el arranque
+        // con la pantalla de "Cargando…" esperando un round-trip a
+        // `fetchProfile` si ya tenemos una sesión cacheada de la última vez
+        // en ESTE dispositivo. Se muestra esa YA (entra directo a la app) y
+        // el perfil fresco se resuelve atrás, en silencio -- si cambió algo
+        // (username, foto, grupo default…), `session` se corrige solo
+        // cuando llegue, sin que el usuario haya tenido que esperarlo.
+        const cached = loadCachedSession(authSession.user.id);
+        if (cached) {
+          if (!cancelled) { setSession(cached); setAuthLoading(false); }
+          resolveSession(authSession.user)
+            .then((fresh) => { if (!cancelled) setSession(fresh); })
+            .catch(() => { /* sin red o falló -- se sigue viendo el caché que ya se mostró */ });
+          return;
+        }
         try {
           const session = await resolveSession(authSession.user);
           if (!cancelled) setSession(session);

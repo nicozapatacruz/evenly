@@ -15,6 +15,19 @@ Reglas:
 
 ---
 
+## 2026-12-13
+
+- Arranque "local-first" de verdad (2do de los 3 arreglos gratis de
+  performance, ver entrada de ayer): si ya hay una sesión cacheada de este
+  mismo usuario en este dispositivo (`loadCachedSession`), se muestra YA
+  (se salta la pantalla de "Cargando…") en vez de esperar el round-trip a
+  `fetchProfile` -- el perfil fresco se resuelve atrás, en silencio, y
+  corrige `session` sola si cambió algo. Primera vez en un dispositivo (sin
+  caché todavía) sigue igual que antes, sin cambios. Sin test automático
+  (toca un hook con llamadas a Supabase/localStorage y timing async, no hay
+  infraestructura de test de componentes en el repo todavía) -- verificado
+  a mano, ver chat.
+
 ## 2026-12-12
 
 - Primera tanda de arreglos de performance/latencia en EvenGroup↔EvenCapital

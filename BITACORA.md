@@ -17,6 +17,23 @@ Reglas:
 
 ## 2026-12-13
 
+- Pull incremental de EvenCapital (el 3ro de los 3 arreglos de
+  performance, en realidad -- la entrada de abajo que dice "3ro" está mal
+  rotulada, era el 2do). Requirió migración de base: `updated_at` +
+  trigger + índice `(user_id, updated_at)` en las 8 tablas de `MM_TABLES`,
+  y `deleted` (borrado blando) en `mm_recurring`/`mm_bookmarks` -- eran las
+  2 únicas de las 8 que borraban de verdad (`DELETE`), lo que hacía
+  imposible detectar un borrado con un pull incremental. `pullEvenCapitalIntoLocal`
+  en `syncEngine.js` ahora guarda un cursor (el `updated_at` más reciente
+  visto, en tiempo del SERVIDOR -- nunca `Date.now()` del dispositivo, para
+  que un reloj desincronizado no afecte nada) y, salvo primera vez en el
+  dispositivo o cada 24h (resync completo de respaldo, por las dudas),
+  solo trae lo que cambió desde ese cursor, con 5s de margen de
+  solapamiento para no perder una fila en un empate exacto de timestamp.
+  Con tests (`syncEngine.test.js`): la lógica del cursor se extrajo a 2
+  funciones puras (`resolvePullCursor`, `computeNextCursor`) para poder
+  testearla sin mockear Supabase/Dexie.
+
 - Wrapper único de timeout+abort para consultas a Supabase (3er de los 3
   arreglos gratis de performance, ver entradas de arriba) -- nuevo
   `src/lib/fetchTimeout.js` (`withTimeout`), reemplaza las 3 copias

@@ -519,6 +519,7 @@ export async function generateDueRecurring(userId) {
     .from("mm_recurring")
     .select("*")
     .eq("user_id", userId)
+    .eq("deleted", false)
     .lte("next_date", new Date().toISOString());
   if (!due || due.length === 0) return;
 
@@ -541,9 +542,11 @@ export async function generateDueRecurring(userId) {
     }
     if (toInsert.length) await supabase.from("mm_transactions").insert(toInsert);
     if (end && next > end) {
-      // Ya cumplió su end_date y generó todas sus ocurrencias — se borra de
-      // verdad (no soft-delete: no hay pantalla de "papelera" que la use).
-      await supabase.from("mm_recurring").delete().eq("id", r.id);
+      // Ya cumplió su end_date y generó todas sus ocurrencias — borrado
+      // blando (mismo patrón que el resto de EvenCapital, ver deleted en
+      // RecurringScreen), para que el pull incremental de syncEngine.js lo
+      // detecte sin tener que volver a traer la tabla entera cada vez.
+      await supabase.from("mm_recurring").update({ deleted: true }).eq("id", r.id);
     } else {
       await supabase.from("mm_recurring").update({ next_date: next.toISOString() }).eq("id", r.id);
     }

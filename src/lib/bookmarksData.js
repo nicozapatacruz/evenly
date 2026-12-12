@@ -19,7 +19,7 @@ export function useBookmarks(userId) {
     [userId],
     undefined
   );
-  return { bookmarks: rows || [], loading: rows === undefined, reload: () => {} };
+  return { bookmarks: (rows || []).filter((b) => !b.deleted), loading: rows === undefined, reload: () => {} };
 }
 
 // Crea un marcador a partir de una transacción (ya guardada, o lo que haya
@@ -53,8 +53,11 @@ export async function createBookmark(userId, tx) {
   return { duplicate: false };
 }
 
+// Borrado blando (mismo patrón que cuentas/categorías) -- permite que el
+// pull incremental de syncEngine.js (basado en updated_at) detecte el
+// borrado sin tener que volver a traer la tabla entera cada vez.
 export async function deleteBookmark(id) {
-  const { error } = await supabase.from("mm_bookmarks").delete().eq("id", id);
+  const { error } = await supabase.from("mm_bookmarks").update({ deleted: true }).eq("id", id);
   if (error) throw error;
 }
 

@@ -80,7 +80,7 @@ export default function ConfigScreen({
           <RecurringScreen
             accounts={evenCapital.accounts}
             categories={evenCapital.categories}
-            recurring={evenCapital.recurring}
+            recurring={evenCapital.recurring.filter((r) => !r.deleted)}
             onCreateNew={() => setCreatingRecurring(true)}
             onEdit={(r) => setEditingRecurring(r)}
           />

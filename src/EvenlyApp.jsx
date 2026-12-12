@@ -891,13 +891,14 @@ function AppShell({ session, onLogout, refreshProfile, patchSession }) {
     }
   };
 
-  // Borrado real (no soft-delete): una recurrente no tiene pantalla de
-  // "papelera" que la use, a diferencia de cuentas/categorías/transacciones
-  // (mismo criterio que generateDueRecurring cuando una plantilla cumple su
-  // end_date). No borra las transacciones que ya generó.
+  // Borrado blando (mismo patrón que cuentas/categorías/transacciones,
+  // mismo criterio que generateDueRecurring cuando una plantilla cumple su
+  // end_date) -- permite que el pull incremental de syncEngine.js lo
+  // detecte sin tener que volver a traer la tabla entera cada vez. No borra
+  // las transacciones que ya generó.
   const deleteRecurring = async (id) => {
     try {
-      const { error } = await offlineSupabase.from("mm_recurring").delete().eq("id", id);
+      const { error } = await offlineSupabase.from("mm_recurring").update({ deleted: true }).eq("id", id);
       if (error) throw error;
       await evenCapital.reload();
       showInfo("Transacción recurrente eliminada.");

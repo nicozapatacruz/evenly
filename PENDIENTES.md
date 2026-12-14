@@ -27,6 +27,44 @@ Lista viva de pendientes del proyecto. Reglas:
 
 ## A. Mejoras pendientes
 
+- [ ] **PRIMERO A HACER MAÑANA: logout inesperado en iPhone -- reintentar `getSession()` al arrancar**
+<details open><summary>Ver detalle</summary>
+
+Encontrado 2026-12-14: a Nicolas se le cerró la sesión sola en el iPhone, sin haber tocado "Cerrar sesión". Se revisó la tabla de depuración `client_auth_events` (ver `logAuthEvent` en `EvenlyApp.jsx`, DEBUG TEMPORAL, pendiente de borrar cuando esto se resuelva) con esta consulta:
+
+```sql
+select created_at, user_id, event, detail
+from client_auth_events
+order by created_at desc
+limit 30;
+```
+
+El registro mostró esta secuencia justo antes del problema:
+
+```
+17:23:06 → visibility: hidden   (la app se mandó a segundo plano)
+                                  ... 38 minutos sin ningún evento ...
+18:01:15 → auth:SIGNED_OUT       (user_id: null)
+18:01:15 → auth:INITIAL_SESSION  (user_id: null, hasSession: false)
+```
+
+Lo clave: entre esos 2 eventos finales **no aparece ningún "visibility: visible"** (sí aparecía en todas las transiciones anteriores ese mismo día, ej. 17:21:02, 17:14:55). Eso significa que la app no "volvió" de segundo plano de la forma normal -- se recargó entera de cero (`INITIAL_SESSION` solo se dispara al arrancar), como cuando iOS descarga de la memoria una pestaña/PWA que estuvo mucho rato en segundo plano. Al levantarse desde cero, Supabase no encontró ninguna sesión guardada para restaurar.
+
+**Investigado (sin certeza 100%, pero con reportes de otros usuarios de Supabase con el mismo síntoma exacto en iOS):** cuando iOS suspende la app en segundo plano, el auto-refresh del token de Supabase no puede correr (iOS pausa la ejecución de JS ahí) -- si además iOS descarga la página de la memoria, al reabrir se arranca de cero y el primer intento de leer la sesión guardada a veces falla de forma transitoria, aunque los datos sigan ahí (bug ya reportado, se resuelve solo con un segundo intento, sin necesitar un re-login). Fuentes:
+- [getSession devuelve null intermitente en iOS (supabase-js#1560)](https://github-users.yhajoa.workers.dev/supabase/supabase-js/issues/1560)
+- [iOS suspende la ejecución en segundo plano, el auto-refresh no puede correr](https://www.answeroverflow.com/m/1335871305416835132)
+- [Problema específico del modo standalone de PWA en iOS (Apple Developer Forums)](https://developer.apple.com/forums/thread/649699)
+
+**Arreglo propuesto, acordado con Nicolas, sin implementar todavía (se quedó sin uso disponible esa sesión):** en `useAuth()` (`EvenlyApp.jsx`), si el primer `supabase.auth.getSession()` al montar devuelve vacío, reintentarlo una vez más (con un pequeño delay) antes de dar por hecho que no hay sesión y mostrar el login. Si de verdad no hay sesión (logout real, token de verdad vencido), el reintento también sale vacío y no cambia nada -- solo tarda un poco más en confirmarlo. Es un cambio chico y acotado, solo toca el chequeo inicial de sesión al arrancar, no otro flujo.
+
+**Contras discutidos con Nicolas:**
+- Si la causa real NO es el glitch transitorio (ej. iOS de verdad borró los datos guardados, o el token realmente venció), el reintento no arregla nada -- el logout inesperado va a seguir pasando igual, con o sin este cambio. No hay forma de saberlo con certeza de antemano.
+- Costo real, acotado: unos cientos de milisegundos más de espera antes de mostrar el login, pero SOLO en el caso en que de verdad no hay sesión (ya hoy esa pantalla tarda un poco por el intento de traer el perfil).
+
+**Siguiente paso después de implementarlo:** dejar la tabla `client_auth_events` corriendo un tiempo más para confirmar si baja la frecuencia del problema o sigue pasando igual -- eso ayuda a distinguir cuál de las 2 causas es la real.
+
+</details>
+
 - [x] ~~15 bugs encontrados por /code-review (nivel max) sobre lo del 2026-12-13~~
 <details><summary>Ver detalle</summary>
 

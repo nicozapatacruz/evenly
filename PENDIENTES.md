@@ -110,8 +110,8 @@ que sí deben usarla.
 
 </details>
 
-- [ ] **Notificaciones push de EvenGroup (gasto nuevo) — falta el setup manual en Supabase**
-<details open><summary>Ver detalle</summary>
+- [x] ~~Notificaciones push de EvenGroup (gasto nuevo) — falta el setup manual en Supabase~~
+<details><summary>Ver detalle</summary>
 
 Pedido de Nicolas 2026-11-05: avisar por notificación push cuando alguien agrega un gasto nuevo a un grupo de EvenGroup, a los demás miembros que participan en ese gasto puntual (no a todo el grupo a ciegas), excepto a quien lo creó. Todo el código ya está escrito (ver plan `expressive-wiggling-aurora.md` para el detalle completo de la arquitectura):
 
@@ -137,6 +137,8 @@ Falta, todavía a mano por Nicolas:
 3. Probar en vivo con los dos: un gasto que la incluya a ella (le debe
    llegar), uno que no (no debe llegar nada) — recién ahí se da por
    resuelto.
+
+**Resuelto 2026-12-14:** confirmado funcionando con los 2 casos probados en vivo (Nicolas y Paulina).
 
 </details>
 
@@ -233,8 +235,8 @@ Resuelto 2026-10-30 con la solución robusta (elegida por Nicolas sobre una alte
 
 </details>
 
-- [ ] **Saldo Real: terminar de migrar y probar con un ciclo real**
-<details open><summary>Ver detalle</summary>
+- [x] ~~Saldo Real: terminar de migrar y probar con un ciclo real~~
+<details><summary>Ver detalle</summary>
 
 Migrado desde `TAREAS_ACTUALES.md` (borrado 2026-10-29, ya resuelto el resto de ese archivo) — quedan 3 pasos abiertos del rediseño de "Saldo Real"/Pendiente TC:
 1. Congelar "Pendiente TC": el saldo acumulado de préstamos viejos (de antes del mecanismo directo TC↔pseudo-cuenta del grupo) se deja quieto tal cual, no se intenta reconciliar con el sistema nuevo. De acá en adelante esa cuenta solo se sigue usando a mano para lo que no es de ningún grupo (ej. "pizza entre amigos").
@@ -247,10 +249,12 @@ Reemplazada la fórmula entera, propuesta por Nicolas: en vez de sumar una trans
 
 **2026-10-31, a pedido de Nicolas (ya confirmado inerte, no tenía sentido esperar):** se borró del todo `pendienteTcAutoSum` y todo lo que dependía de él -- `applyPendienteTcAutoSum`/`updatePendienteTcNote`/`getPendienteTcReviewItems`/`acknowledgePendienteTcReviewItem` (`evenGroupSync.js`), `PendienteTcReviewBanner` (`Shared.jsx`, `DiarioTab.jsx`), el `userEmail` que se pasaba en cascada por `reconcileEvenGroup`/`reconcileLink`/`runFullSync`/`useEvenCapital` solo para esto (ya no hacía falta en ningún lado), y el bloque `pendienteTcAutoSum` de `customUserConfig.js`. La tabla `sl_mm_pendiente_tc_contributions` quedó huérfana en la base -- Nicolas la borra a mano cuando quiera (SQL pasado aparte). El paso 3 (probar un ciclo real completo de "Compensación de lo prestado") sigue pendiente, sin relación con esto.
 
+**Resuelto 2026-12-14:** Nicolas confirmó que ya probó un ciclo real completo y salió bien -- "Compensación de lo prestado" se generó sola, con el monto y destino correctos.
+
 </details>
 
-- [ ] **Escrituras siempre optimistas + blindar la sincronización contra carreras**
-<details open><summary>Ver detalle</summary>
+- [x] ~~Escrituras siempre optimistas + blindar la sincronización contra carreras~~
+<details><summary>Ver detalle</summary>
 
 Encontrado el 2026-11-01, charlando sobre el bug (ya resuelto, ver "Marcadores" en el historial de commits) de que `mm_bookmarks` no estaba en la sincronización completa. Dos quejas de Nicolas quedaron sin resolver, relacionadas entre sí:
 
@@ -277,6 +281,8 @@ Aparte, sin decidir todavía: la idea de disparar un sync silencioso (sin el car
 Encontrado en el camino, no estaba en los 4 puntos originales pero era necesario para que el plan cumpliera lo que promete: con escrituras SIEMPRE encoladas (antes, online, viajaban solas), algo tiene que empujar la cola sola para que no dependa de que cada pantalla llame a `reload()` después de guardar (la mayoría ya lo hacía, pero confiar en eso a ciegas era frágil) -- `enqueue()` ahora dispara un drenado propio (debounce de 300ms, con guard para que nunca corran 2 drenados a la vez) cada vez que algo se encola, además del que ya disparaba `runFullSync`.
 
 Con tests (`writeQueue.test.js`, `bookmarksData.test.js`): clasificación de error permanente/transitorio, agrupado de fallos por `compactQueue`, y la clave de duplicado de marcadores (incluidos los casos de borde con NULL/centinela). Lo que NO tiene test automático, por ser timing/red real: que el drenado se dispare solo y suba de verdad, y el comportamiento de "gana el que sincroniza último" en una carrera real entre 2 dispositivos -- eso se verifica a mano.
+
+**Resuelto 2026-12-14:** probado en carne propia (guardado instantáneo, cartel de Reintentar/Descartar, marcador duplicado) y pasado por el `/code-review max` de la sesión (ver ese ítem en esta misma lista) -- los bugs reales que encontró ahí ya están arreglados y confirmados.
 
 </details>
 

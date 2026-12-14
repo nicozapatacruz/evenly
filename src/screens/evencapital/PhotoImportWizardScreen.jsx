@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { TopBar, Footer, FormFooter, Field, PickerField, DateRow, TextRow, CalculatorAmountInput, EmptyState, Modal, SegmentedControl } from "../../components/Shared.jsx";
+import { TopBar, Footer, FormFooter, Field, PickerField, DateRow, TextRow, AmountHeroField, EmptyState, Modal, SegmentedControl } from "../../components/Shared.jsx";
 import { styles } from "../../lib/styles.js";
 import { money, parseAmountInput, dateInputValue, useScrollToTopOnChange, normalizeForSearch, useTouched, CURRENCIES } from "../../lib/helpers.jsx";
 import { computeAmountMain, useRecentNoteTitles } from "../../lib/evenCapitalData.js";
@@ -286,37 +286,14 @@ function WizardStep({ userId, settings, candidate, savedEntry, rule, categories,
           onChange={setType}
         />
 
-        {/* Importe "hero": mismo bloque que TransactionForm.jsx (número
-            grande centrado, sin caja/etiqueta, moneda como chip aparte) --
-            acá la moneda es fija (la de la cuenta elegida en el paso 1, para
-            todo el lote), así que el chip es solo informativo, no un picker. */}
-        <div style={{ textAlign: "center", padding: "4px 0 2px" }}>
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 12, width: "100%" }}>
-            <CalculatorAmountInput
-              value={amount}
-              onChange={setAmount}
-              onBlur={() => touch("amount")}
-              placeholder="0,00"
-              style={{ flex: "0 1 auto", minWidth: 0, width: "auto", height: 56, border: "none", background: "transparent", padding: "0 10px", lineHeight: 1, fontSize: 40, fontWeight: 400, fontFamily: "'Iowan Old Style', 'Georgia', 'Source Serif Pro', serif", color: AMOUNT_COLOR[type], textAlign: "center", justifyContent: "center", borderRadius: 14 }}
-              focusStyle={{ background: "#F3ECE0", boxShadow: "none" }}
-              placeholderColor="#A3968B"
-            />
-            {/* Simple etiqueta, no un botón -- a diferencia de TransactionForm.jsx,
-                acá la moneda es fija (la de la cuenta elegida en el paso 1,
-                para todo el lote), no hay nada para tocar. Sin fondo/borde y
-                atenuada, como cualquier otro elemento disabled de la app. */}
-            {/* Sin caja, solo el símbolo -- el código abajo (ej. "EUR") se ve
-                descentrado sin la caja que antes los agrupaba. */}
-            <div style={{ fontFamily: "system-ui, sans-serif", color: "#2B2420", height: 56, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, opacity: 0.6 }}>
-              <span style={{ fontSize: 25, fontFamily: "'Iowan Old Style', 'Georgia', 'Source Serif Pro', serif", lineHeight: 1 }}>{CURRENCIES[accountCurrency]?.symbol || accountCurrency}</span>
-            </div>
-          </div>
-        </div>
-        {(touched.amount && !validAmount) || !amount ? (
-          <p style={{ margin: "-6px 0 0", fontSize: 13, textAlign: "center", color: touched.amount && !validAmount ? "#B0473A" : "#8A7F72", fontFamily: "system-ui, sans-serif" }}>
-            {touched.amount && !validAmount ? "Ingresa un importe válido." : "Toca el número para escribir el importe."}
-          </p>
-        ) : null}
+        <AmountHeroField
+          amount={amount}
+          onChange={setAmount}
+          onBlur={() => touch("amount")}
+          color={AMOUNT_COLOR[type]}
+          currencySymbol={CURRENCIES[accountCurrency]?.symbol || accountCurrency}
+          touched={touched.amount}
+        />
 
         <DateRow label="Fecha" value={date} onChange={setDate} />
 

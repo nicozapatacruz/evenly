@@ -1675,6 +1675,67 @@ function completeCalculatorValue(tokens) {
   return !isNaN(result) && isFinite(result) ? roundMoney(result) : null;
 }
 
+// Importe "hero": número grande centrado, sin el recuadro/etiqueta de un
+// campo normal, con la moneda como chip aparte al lado -- compartido entre
+// TransactionForm.jsx y PhotoImportWizardScreen.jsx (2026-12-14, ver
+// PENDIENTES.md): antes cada uno tenía su propia copia de este mismo bloque,
+// lo que dejó pasar divergencias visuales (texto del picker de moneda,
+// alineación) sin que nadie se diera cuenta hasta probar en vivo. La moneda
+// puede ser elegible (`onChangeCurrency`, TransactionForm) o fija para todo
+// el lote (sin `onChangeCurrency`, solo un símbolo informativo -- el
+// asistente de fotos). El caso de tasa de cambio (moneda de la transacción
+// distinta a la de la cuenta) queda AFUERA a propósito: reemplaza este
+// bloque entero por `CurrencyConversionField` más abajo, exclusivo de
+// TransactionForm -- el asistente nunca lo necesita (cuenta/moneda fijas).
+export function AmountHeroField({
+  amount, onChange, onBlur, disabled = false, color,
+  currency, currencyItems, onChangeCurrency, currencyDisabled = false, currencyNote, currencyTitle = "Elige la moneda",
+  currencySymbol, touched = false,
+}) {
+  const numericAmount = parseAmountInput(amount);
+  const validAmount = !isNaN(numericAmount) && numericAmount > 0;
+  return (
+    <>
+      <div style={{ textAlign: "center", padding: "4px 0 2px" }}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 12, width: "100%" }}>
+          <CalculatorAmountInput
+            value={amount}
+            onChange={onChange}
+            onBlur={onBlur}
+            placeholder="0,00"
+            disabled={disabled}
+            style={{ flex: "0 1 auto", minWidth: 0, width: "auto", height: 56, border: "none", background: "transparent", padding: "0 10px", lineHeight: 1, fontSize: 40, fontWeight: 400, fontFamily: "'Iowan Old Style', 'Georgia', 'Source Serif Pro', serif", color, textAlign: "center", justifyContent: "center", borderRadius: 14 }}
+            focusStyle={{ background: "#F3ECE0", boxShadow: "none" }}
+            placeholderColor="#A3968B"
+          />
+          <div style={{ flexShrink: 0 }}>
+            {onChangeCurrency ? (
+              <PickerField
+                compact
+                value={currency}
+                onChange={onChangeCurrency}
+                disabled={currencyDisabled}
+                title={currencyTitle}
+                note={currencyNote}
+                groups={[{ label: null, items: currencyItems }]}
+              />
+            ) : (
+              <div style={{ fontFamily: "system-ui, sans-serif", color: "#2B2420", height: 56, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, opacity: 0.6 }}>
+                <span style={{ fontSize: 25, fontFamily: "'Iowan Old Style', 'Georgia', 'Source Serif Pro', serif", lineHeight: 1 }}>{currencySymbol}</span>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+      {(touched && !validAmount) || !amount ? (
+        <p style={{ margin: "-6px 0 0", fontSize: 13, textAlign: "center", color: touched && !validAmount ? "#B0473A" : "#8A7F72", fontFamily: "system-ui, sans-serif" }}>
+          {touched && !validAmount ? "Ingresa un importe válido." : "Toca el número para escribir el importe."}
+        </p>
+      ) : null}
+    </>
+  );
+}
+
 // Reemplaza TANTO el <input> de "Importe" COMO el de "tasa de cambio" cuando
 // la moneda de la transacción no coincide con la de la cuenta (ver
 // PENDIENTES.md, sección A). El campo "Importe" deja de ser editable en el

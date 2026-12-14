@@ -301,10 +301,12 @@ El costo real, por lo que se evaluó ese día: hay que manejar la conexión a pr
 
 </details>
 
-- [ ] **Unificar `TransactionForm.jsx` y `PhotoImportWizardScreen.jsx`**
-<details open><summary>Ver detalle</summary>
+- [x] ~~Unificar `TransactionForm.jsx` y `PhotoImportWizardScreen.jsx`~~
+<details><summary>Ver detalle</summary>
 
 Unificar `TransactionForm.jsx` y el paso del asistente de fotos (`PhotoImportWizardScreen.jsx`) en un solo componente visual de "campos de transacción" (Tipo/Fecha/Importe/Cuenta/Categoría/Descripción/Nota), que cada uno envuelva con su propia lógica de guardado — en vez de 2 implementaciones separadas que pueden divergir sin que nadie se dé cuenta. Encontrado al redistribuir `PhotoImportWizardScreen.jsx` (2026-10-28): aparecieron 3 divergencias que nadie notó hasta probarlo (título del picker de Categoría, diseño del importe, orden de los campos) — señal de que mantenerlas a mano sincronizadas no escala. Alcance acotado: de las 18 pantallas de la lista de arriba, estas 2 son las ÚNICAS que comparten este set de campos (EvenGroup es, a propósito, un formulario distinto). Queda afuera del componente compartido el caso de tasa de cambio (`needsRate`, exclusivo de transacciones sincronizadas con EvenGroup en otra moneda) — el asistente nunca lo necesita (cuenta/moneda fijas para todo el lote). Decidido con Nicolas: primero terminar el rediseño pantalla por pantalla (arreglando divergencias puntuales a mano mientras tanto), esto se aborda aparte.
+
+**Resuelto 2026-12-14, con un alcance más chico que el planteado originalmente:** al revisar el código de cerca, 6 de los 7 campos (Tipo, Fecha, Categoría, Descripción, Nota) ya usaban exactamente el mismo componente de `Shared.jsx` en los 2 archivos (`SegmentedControl`/`DateRow`/`PickerField`/`TextRow`), solo con valores de props distintos (lo normal y correcto) -- ahí no había código duplicado real que unificar. El único lugar con una copia pegada de verdad era el bloque de **Importe + chip de moneda** (el diseño "hero", número grande + moneda al lado) -- exactamente donde habían aparecido 2 de las 3 divergencias históricas. Se extrajo ESE bloque solo a `AmountHeroField` (`Shared.jsx`), con la moneda como selector tocable (`onChangeCurrency`, usado por `TransactionForm`) o como símbolo fijo informativo (sin esa prop, usado por el asistente). Cuenta, "A" (transferencia), `CurrencyConversionField`/tasa de cambio y "Transacción futura" quedan igual que antes, exclusivos de `TransactionForm` -- nunca se intentó forzarlos a compartir. De paso se encontraron y corrigieron varios restos de voseo en `TransactionForm.jsx` que el pase de "voseo a tú" de la misma sesión se había saltado (texto JSX suelto entre etiquetas, sin comillas alrededor -- mismo punto ciego que ya había aparecido antes en esa misma tarea). Sin test automático (es UI, no lógica) -- 62 tests existentes sin cambios, build limpio.
 
 </details>
 

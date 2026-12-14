@@ -5,7 +5,7 @@ import { SortableContext, verticalListSortingStrategy, arrayMove, useSortable } 
 import { CSS } from "@dnd-kit/utilities";
 import { offlineSupabase as supabase } from "../../lib/offlineSupabase.js";
 import { styles } from "../../lib/styles.js";
-import { TopBar, FormFooter, ConfirmInline, IconInput, PickerField, Field, Modal, CalculatorAmountInput, CurrencyConversionField, SegmentedControl, DateRow, TextRow, Hint, ToggleField } from "../../components/Shared.jsx";
+import { TopBar, FormFooter, ConfirmInline, IconInput, PickerField, Field, Modal, AmountHeroField, CurrencyConversionField, SegmentedControl, DateRow, TextRow, Hint, ToggleField } from "../../components/Shared.jsx";
 import { parseAmountInput, todayInputValue, dateInputValue, dateInputValueInZone, money, fmtDate, useScrollToTopOnChange, useScrollIntoViewOnChange, normalizeForSearch, CURRENCIES, useTouched } from "../../lib/helpers.jsx";
 import { RECURRING_FREQUENCIES, nextOccurrence, computeAmountMain, useRecentNoteTitles } from "../../lib/evenCapitalData.js";
 
@@ -491,7 +491,7 @@ export default function TransactionForm({
             <p style={{ ...styles.muted, padding: 0 }}>
               {TYPE_DEMONYM[type]} se genera sola a partir de lo que prestaste con esta tarjeta en ese ciclo, para{" "}
               <Divide size={12} color="#A8754A" style={{ display: "inline", verticalAlign: "middle", marginBottom: 2 }} />{" "}
-              {splitGroupName || "EvenGroup"}. El monto, la cuenta y la fecha se recalculan solos la próxima vez que sincronice. Podés cambiarle la categoría o la nota.
+              {splitGroupName || "EvenGroup"}. El monto, la cuenta y la fecha se recalculan solos la próxima vez que sincronice. Puedes cambiarle la categoría o la nota.
             </p>
           ) : splitGroupId && onOpenEvenGroupExpense ? (
             <button
@@ -554,72 +554,39 @@ export default function TransactionForm({
               value={currency}
               onChange={(v) => { setCurrency(v); touch("currency"); }}
               disabled={isSynced}
-              title="Elegí la moneda"
+              title="Elige la moneda"
               note={currencyNote}
               groups={[{ label: null, items: currencyItems }]}
             />
           </div>
         ) : (
-          // Importe "hero": número grande, sin el recuadro/etiqueta de un
-          // campo normal (ver PENDIENTES.md) — la moneda es una zona de
-          // toque aparte (el chip de al lado), no parte del mismo campo,
-          // para que quede claro que son 2 acciones distintas (editar el
-          // monto vs. elegir la moneda). Signo y color según el tipo. 54 es
-          // el tamaño BASE/máximo — CalculatorAmountInput lo achica solo si
-          // hace falta, midiendo el ancho real (ver Shared.jsx); para que
-          // ese cálculo sirva de algo, esta fila tiene que ser "flex de
-          // verdad" (no inline-flex envolvente): el botón usa flex:"0 1
-          // auto" + minWidth:0 para poder ENCOGERSE por debajo de su propio
-          // contenido cuando no entra, en vez de empujar todo más ancho que
-          // la pantalla — el chip de moneda nunca se achica (flexShrink:0).
-          <div style={{ textAlign: "center", padding: "4px 0 2px" }}>
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 12, width: "100%" }}>
-              <CalculatorAmountInput
-                value={amount}
-                onChange={setAmount}
-                onBlur={() => touch("amount")}
-                placeholder="0,00"
-                disabled={isSynced}
-                style={{ flex: "0 1 auto", minWidth: 0, width: "auto", height: 56, border: "none", background: "transparent", padding: "0 10px", lineHeight: 1, fontSize: 40, fontWeight: 400, fontFamily: "'Iowan Old Style', 'Georgia', 'Source Serif Pro', serif", color: AMOUNT_COLOR[type], textAlign: "center", justifyContent: "center", borderRadius: 14 }}
-                focusStyle={{ background: "#F3ECE0", boxShadow: "none" }}
-                placeholderColor="#A3968B"
-              />
-              <div style={{ flexShrink: 0 }}>
-                <PickerField
-                  compact
-                  value={currency}
-                  onChange={(v) => { setCurrency(v); touch("currency"); }}
-                  disabled={isSynced}
-                  title="Elegí la moneda"
-                  note={currencyNote}
-                  groups={[{ label: null, items: currencyItems }]}
-                />
-              </div>
-            </div>
-          </div>
+          <AmountHeroField
+            amount={amount}
+            onChange={setAmount}
+            onBlur={() => touch("amount")}
+            disabled={isSynced}
+            color={AMOUNT_COLOR[type]}
+            currency={currency}
+            currencyItems={currencyItems}
+            onChangeCurrency={(v) => { setCurrency(v); touch("currency"); }}
+            currencyDisabled={isSynced}
+            currencyNote={currencyNote}
+            touched={touched.amount}
+          />
         )}
-        {/* El error vive FUERA del Field/hero para que no le sume altura a
-            esa columna sola (needsRate: el select de moneda, hermano en el
-            flex de arriba, quedaba alineado con el error en vez de con el
-            input). En el caso simple (hero), la misma línea hace de pista
-            ("Tocá el número...") cuando está vacío y de error al tocarlo. */}
-        {needsRate ? (
-          touched.amount && (!validAmount || !validRate) && (
-            <span style={{ fontSize: 12, fontWeight: 400, color: "#B0473A", marginTop: -8, fontFamily: "system-ui, sans-serif" }}>
-              Completá el importe y la tasa de conversión.
-            </span>
-          )
-        ) : (
-          (touched.amount && !validAmount) || !amount ? (
-            <p style={{ margin: "-6px 0 0", fontSize: 13, textAlign: "center", color: touched.amount && !validAmount ? "#B0473A" : "#8A7F72", fontFamily: "system-ui, sans-serif" }}>
-              {touched.amount && !validAmount ? "Ingresá un importe válido." : "Tocá el número para escribir el importe."}
-            </p>
-          ) : null
+        {/* El error del caso needsRate vive FUERA del flex de arriba para no
+            sumarle altura a esa columna sola (el select de moneda, hermano
+            ahí, quedaría alineado con el error en vez de con el input). El
+            caso simple ya trae el suyo adentro de AmountHeroField. */}
+        {needsRate && touched.amount && (!validAmount || !validRate) && (
+          <span style={{ fontSize: 12, fontWeight: 400, color: "#B0473A", marginTop: -8, fontFamily: "system-ui, sans-serif" }}>
+            Completa el importe y la tasa de conversión.
+          </span>
         )}
 
         {isSynced && needsRate && !validRate && (
           <p style={{ margin: 0, marginTop: -8, fontSize: 12.5, fontWeight: 600, color: "#B0473A", fontFamily: "system-ui, sans-serif" }}>
-            Debés llenar la tasa de cambio para poder tener en cuenta esta transacción en tus totales.
+            Debes llenar la tasa de cambio para poder tener en cuenta esta transacción en tus totales.
           </p>
         )}
 
@@ -671,7 +638,7 @@ export default function TransactionForm({
             onChange={setAccountId}
             onClear={() => setAccountId("")}
             onBlur={() => touch("accountId")}
-            placeholder="Elegí una cuenta"
+            placeholder="Elige una cuenta"
             disabled={isSynced}
             groups={groups
               // El grupo "EvenGroup" (auto-creado al vincular un grupo
@@ -716,7 +683,7 @@ export default function TransactionForm({
               onChange={setToAccountId}
               onClear={() => setToAccountId("")}
               onBlur={() => touch("toAccountId")}
-              placeholder="Elegí una cuenta"
+              placeholder="Elige una cuenta"
               disabled={isSynced}
               groups={groups
                 .filter((g) => !g.deleted && (g.system_key !== "split_ledger" || isSynced))
@@ -749,7 +716,7 @@ export default function TransactionForm({
               }}
               onClear={() => setCategoryId("")}
               placeholder="Sin categoría"
-              title="Elegí una categoría"
+              title="Elige una categoría"
               groups={[{
                 label: null,
                 items: [

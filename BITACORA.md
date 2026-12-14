@@ -17,6 +17,20 @@ Reglas:
 
 ## 2026-12-14
 
+- Unificado el bloque de Importe+moneda entre `TransactionForm.jsx` y
+  `PhotoImportWizardScreen.jsx` (nuevo `AmountHeroField` en `Shared.jsx`) --
+  alcance más chico de lo planteado originalmente: al revisar de cerca, los
+  otros 6 campos (Tipo/Fecha/Categoría/Descripción/Nota) ya usaban el mismo
+  componente de `Shared.jsx` en los 2 archivos, solo con props distintas
+  (normal, no duplicado real) -- el único código de verdad copiado y
+  pegado era el Importe, que es justo donde habían aparecido 2 de las 3
+  divergencias visuales históricas. Cuenta/"A"/tasa de cambio/"Transacción
+  futura" siguen exclusivos de `TransactionForm`, nunca se intentó forzar
+  ahí. De paso se encontraron y corrigieron más restos de voseo en
+  `TransactionForm.jsx` que el pase de abajo se había saltado (mismo punto
+  ciego del texto JSX sin comillas). Sin test automático (es UI) -- 62
+  tests existentes sin cambios, build limpio.
+
 - Pase completo de voseo a tú en toda la UI de la app (16 archivos; el
   resto de los 22 que se habían estimado originalmente resultaron ser solo
   comentarios de código, fuera de alcance a propósito). Varias rondas de

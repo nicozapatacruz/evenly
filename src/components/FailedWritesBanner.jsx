@@ -52,7 +52,7 @@ export default function FailedWritesBanner({ items }) {
                   Reintentar
                 </button>
                 <button
-                  onClick={() => discardQueueItem(item.rawIds, { table: item.table, targetId: item.targetId })}
+                  onClick={() => discardQueueItem(item.rawIds, { table: item.table, op: item.op, targetId: item.targetId, payload: item.payload })}
                   style={{ flex: 1, padding: "6px 0", background: "rgba(255,255,255,0.18)", border: "none", borderRadius: 8, color: "#fff", fontSize: 12.5, fontWeight: 600, fontFamily: "system-ui, sans-serif" }}
                 >
                   Descartar

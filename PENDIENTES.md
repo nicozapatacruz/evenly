@@ -79,6 +79,8 @@ Agregado 2026-12-13, al final de la sesión de escrituras optimistas/Realtime/sy
 
 Con tests nuevos (`writeQueue.test.js`, `syncEngine.test.js`, `fetchTimeout.test.js`): clasificación de `PGRST*` como permanente, cursor corrupto tratado como nulo, y que `{cancelable:false}` sobrevive a `cancelStaleRequests`. Lo que no se pudo testear automático (requeriría mockear Supabase/Dexie): el reclamo atómico de `generateDueRecurring`, el revivir un marcador borrado, y el Reintentar/Descartar de verdad del cartel -- verificados por revisión de código, pendientes de confirmar a mano.
 
+**2026-12-14, corrección encontrada probando a mano el punto 7:** `discardQueueItem` buscaba la fila real del servidor por el id LOCAL del insert que falló -- pero ese id nunca existió del lado del servidor (el insert entero fue rechazado), así que nunca iba a encontrar nada. El caso real (2 dispositivos creando el mismo marcador casi a la vez, uno gana bajo OTRO id) necesita un resync de la tabla entera para que la fila que sí existe aparezca, no un lookup puntual -- ahora, al descartar un insert fallido, se dispara ese resync en segundo plano (usa `user_id` del propio payload encolado).
+
 </details>
 
 - [x] ~~Brecha de seguridad en login por usuario~~

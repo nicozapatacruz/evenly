@@ -126,16 +126,34 @@ export async function retryQueueItem(rawIds) {
 
 // Abandona un cambio ("ya existe, no hay nada que arreglar") -- además de
 // sacarlo de la cola, corrige la copia local contra lo que el servidor
-// REALMENTE tiene para esa fila (antes solo se borraba la entrada de la
-// cola, dejando lo que `offlineSupabase` ya había escrito optimista en
-// Dexie como si fuera válido, hasta el próximo resync completo de
-// respaldo). Si el servidor no tiene esa fila (el insert que se abandona
-// nunca llegó a existir ahí), se borra local también; si sí la tiene (un
-// update/delete abandonado), se reemplaza por el dato real. No aplica a un
-// upsert (su targetId es una clave sintética, no un id real de fila).
-export async function discardQueueItem(rawIds, { table, targetId } = {}) {
+// REALMENTE tiene (antes solo se borraba la entrada de la cola, dejando lo
+// que `offlineSupabase` ya había escrito optimista en Dexie como si fuera
+// válido, hasta el próximo resync completo de respaldo).
+export async function discardQueueItem(rawIds, { table, op, targetId, payload } = {}) {
   await db.write_queue.bulkDelete(rawIds);
   if (!table || !targetId || targetId.startsWith("upsert::")) return;
+
+  if (op === "insert") {
+    // El id LOCAL de un insert que falló nunca llegó a existir en el
+    // servidor (el insert entero fue rechazado) -- no hay nada que buscar
+    // bajo ESE id. El caso real que motiva esto: 2 dispositivos crean el
+    // mismo marcador casi a la vez, uno gana (bajo OTRO id, real) y el
+    // otro choca contra el índice único -- la fila que sí existe nunca va
+    // a aparecer buscando por el id de acá, hace falta un resync de la
+    // tabla entera para que se vea. Se borra el fantasma local y se
+    // dispara ese resync en segundo plano (no bloquea el botón).
+    await db.table(table).delete(targetId);
+    const userId = payload?.user_id;
+    if (userId) {
+      import("./syncEngine.js")
+        .then(({ runFullSync }) => runFullSync(userId))
+        .catch((e) => console.error("discardQueueItem: no se pudo resincronizar después de descartar", e));
+    }
+    return;
+  }
+
+  // update/hard_delete: targetId acá SÍ es un id real existente (o lo era)
+  // del lado del servidor -- un lookup puntual alcanza.
   try {
     const { data } = await withTimeout((signal) => supabase.from(table).select("*").eq("id", targetId).maybeSingle().abortSignal(signal), undefined, { cancelable: false });
     if (data) await db.table(table).put(data);

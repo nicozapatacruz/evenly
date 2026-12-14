@@ -53,7 +53,7 @@ export default function DefaultsSettingsScreen({ session, settings, groups, acco
           onChange={setDefaultAccountId}
           onClear={() => setDefaultAccountId("")}
           placeholder="Sin preferencia"
-          title="Elegí una cuenta"
+          title="Elige una cuenta"
           groups={groups
             // Mismo criterio que en Filtros/TransactionForm: la cuenta pseudo
             // de EvenGroup no se elige a mano, no tiene sentido como default.
@@ -71,7 +71,7 @@ export default function DefaultsSettingsScreen({ session, settings, groups, acco
           onChange={setDefaultExpenseCategoryId}
           onClear={() => setDefaultExpenseCategoryId("")}
           placeholder="Sin preferencia"
-          title="Elegí una categoría"
+          title="Elige una categoría"
           groups={[{ label: null, items: expenseCategoryItems }]}
         />
 
@@ -81,7 +81,7 @@ export default function DefaultsSettingsScreen({ session, settings, groups, acco
           onChange={setDefaultIncomeCategoryId}
           onClear={() => setDefaultIncomeCategoryId("")}
           placeholder="Sin preferencia"
-          title="Elegí una categoría"
+          title="Elige una categoría"
           groups={[{ label: null, items: incomeCategoryItems }]}
         />
 

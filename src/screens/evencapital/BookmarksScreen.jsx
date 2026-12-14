@@ -97,8 +97,8 @@ export default function BookmarksScreen({ userId, accounts, categories, onBack, 
       <div style={styles.form}>
         {loading && <EmptyState title="Cargando…" />}
         {!loading && grouped.length === 0 && (
-          <EmptyState title="Todavía no tenés marcadores">
-            Tocá el "+" de arriba y elegí una transacción ya cargada para guardarla como atajo.
+          <EmptyState title="Todavía no tienes marcadores">
+            Toca el "+" de arriba y elige una transacción ya cargada para guardarla como atajo.
           </EmptyState>
         )}
         {grouped.map(({ type, items }) => (
@@ -266,7 +266,7 @@ function BookmarkPickerScreen({ userId, accounts, categories, onBack, onPicked, 
 
   return (
     <div style={{ ...styles.screen, paddingBottom: 0 }}>
-      <TopBar title="Elegí una transacción" onBack={onBack} />
+      <TopBar title="Elige una transacción" onBack={onBack} />
       <div style={styles.form}>
         {transactions === null && <EmptyState title="Cargando…" />}
         {transactions?.length === 0 && <EmptyState title="No hay transacciones todavía" />}

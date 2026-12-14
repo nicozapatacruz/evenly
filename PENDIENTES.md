@@ -308,10 +308,12 @@ Unificar `TransactionForm.jsx` y el paso del asistente de fotos (`PhotoImportWiz
 
 </details>
 
-- [ ] **Cambiar el registro de toda la app de voseo a tú**
-<details open><summary>Ver detalle</summary>
+- [x] ~~Cambiar el registro de toda la app de voseo a tú~~
+<details><summary>Ver detalle</summary>
 
 Hoy toda la UI/chat usa voseo ("Elegí", "Guardá", "Creá", "podés", "vos"). Nicolas pidió pasar a un registro más neutro/formal (tú) — no somos argentinos. Encontrado al revisar los tooltips de `EvenGroupCapitalLink`, 2026-10-29. No es un find-and-replace mecánico: el voseo no se convierte con un simple reemplazo de texto (verbos irregulares: "tenés"→"tienes", "podés"→"puedes", "sos"→"eres", cada uno hay que tocarlo a mano sin romper la gramática). Un conteo rápido con un regex parcial ya dio 22 archivos / 67 coincidencias, sin contar formas irregulares no cubiertas por ese regex — el número real es más alto. Se trata como su propio pase dedicado, no se mezcla con el rediseño de formularios en curso. Sin empezar todavía, a la espera de que Nicolas decida cuándo priorizarlo.
+
+**Resuelto 2026-12-14:** barrido completo sobre 16 archivos (bastante más que la estimación original de 22, pero varios de esos 22 resultaron ser solo comentarios de código, que quedan afuera de este pase a propósito -- no son texto de cara al usuario). Varias rondas de búsqueda: un regex por lista de palabras se quedó corto (se encontró texto JSX suelto entre etiquetas, ej. `<EmptyState title="...">Tocá...</EmptyState>`, que no está envuelto en comillas y ese regex no detectaba), así que se repitió con un patrón más amplio (cualquier palabra que termine en á/é/í con tilde, marca gramatical confiable del voseo) hasta confirmar cero coincidencias reales restantes en todo `src/`. Build y los 62 tests existentes sin cambios (es texto, no lógica, no había nada que testear automático acá).
 
 </details>
 

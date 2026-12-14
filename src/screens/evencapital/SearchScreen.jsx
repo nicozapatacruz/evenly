@@ -209,7 +209,7 @@ export default function SearchScreen({
       const data = await searchTransactions(session.userId, { query: searchQuery, ...searchFilters });
       setResults(data);
     } catch {
-      showError("No se pudo buscar. Intentá de nuevo.");
+      showError("No se pudo buscar. Intenta de nuevo.");
     } finally {
       setLoading(false);
     }
@@ -308,11 +308,11 @@ export default function SearchScreen({
 
       <div style={{ ...styles.form, flex: 1, paddingTop: 12 }}>
         {!hasSearched ? (
-          <EmptyState title="Buscá por nota o descripción">Escribí algo y apretá Enter, o elegí una sugerencia.</EmptyState>
+          <EmptyState title="Busca por nota o descripción">Escribe algo y aprieta Enter, o elige una sugerencia.</EmptyState>
         ) : loading ? (
           <EmptyState title="Buscando…" />
         ) : results.length === 0 ? (
-          <EmptyState title="Sin resultados">Probá con otro texto o revisá los filtros.</EmptyState>
+          <EmptyState title="Sin resultados">Prueba con otro texto o revisa los filtros.</EmptyState>
         ) : (
           <SearchResults
             results={results}

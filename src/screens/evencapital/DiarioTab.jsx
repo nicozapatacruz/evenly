@@ -146,7 +146,7 @@ export default function DiarioTab({ userId, settings, groups, accounts, categori
             <EmptyState title="Cargando transacciones…" />
           ) : filtered.length === 0 ? (
             <EmptyState title={monthTx.length === 0 ? "Nada registrado este mes" : "Nada coincide con el filtro"}>
-              {monthTx.length === 0 ? 'Tocá el "+" de abajo para anotar un ingreso, gasto o transferencia.' : "Probá cambiando los filtros."}
+              {monthTx.length === 0 ? 'Toca el "+" de abajo para anotar un ingreso, gasto o transferencia.' : "Prueba cambiando los filtros."}
             </EmptyState>
           ) : (
             <TransactionDayGroups

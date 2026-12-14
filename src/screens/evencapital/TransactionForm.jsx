@@ -224,7 +224,7 @@ export default function TransactionForm({
   if (!currencyOptions.includes(accountCurrency)) currencyOptions.push(accountCurrency);
   const currencyItems = currencyOptions.map((c) => ({ value: c, label: c, icon: CURRENCIES[c]?.symbol, sublabel: CURRENCIES[c]?.name }));
   const currencyNote = accountId && accounts.find((a) => a.id === accountId)
-    ? `Solo para este movimiento. ${accounts.find((a) => a.id === accountId).name} sigue en ${accountCurrency}; si elegís otra moneda te vamos a pedir la tasa de cambio.`
+    ? `Solo para este movimiento. ${accounts.find((a) => a.id === accountId).name} sigue en ${accountCurrency}; si eliges otra moneda te vamos a pedir la tasa de cambio.`
     : null;
 
   const numericAmount = parseAmountInput(amount);
@@ -431,7 +431,7 @@ export default function TransactionForm({
       {showCopyModal && (
         <Modal title="Copiar transacción" onClose={() => setShowCopyModal(false)}>
           <p style={{ margin: "0 0 14px", fontSize: 14, fontFamily: "system-ui, sans-serif", color: "#6B6355", whiteSpace: "pre-line" }}>
-            {"Se completa un formulario nuevo con estos mismos datos.\nElegí la fecha."}
+            {"Se completa un formulario nuevo con estos mismos datos.\nElige la fecha."}
           </p>
           <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
             <button style={{ ...styles.btnSecondary, marginTop: 0 }} onClick={() => handlePickCopyDate(true)}>
@@ -504,15 +504,15 @@ export default function TransactionForm({
               {splitGroupName || "EvenGroup"}.{" "}
               El monto, la cuenta, la fecha y el tipo solo se pueden editar en{" "}
               <span style={{ color: "#A8754A", fontWeight: 600, whiteSpace: "nowrap" }}>Original →</span>
-              {needsRate && " Es en una moneda distinta a tu principal -- ingresá la tasa de cambio para que se calcule bien en tus totales."}
+              {needsRate && " Es en una moneda distinta a tu principal -- ingresa la tasa de cambio para que se calcule bien en tus totales."}
             </button>
           ) : (
             <p style={{ ...styles.muted, padding: 0 }}>
               {TYPE_DEMONYM[type]} viene de{" "}
               <Divide size={12} color="#A8754A" style={{ display: "inline", verticalAlign: "middle", marginBottom: 2 }} />{" "}
               {splitGroupName || "EvenGroup"}.{" "}
-              El monto, la cuenta, la fecha y el tipo solo se pueden editar en el original. Podés cambiarle la categoría o la nota.
-              {needsRate && " Es en una moneda distinta a tu principal -- ingresá la tasa de cambio para que se calcule bien en tus totales."}
+              El monto, la cuenta, la fecha y el tipo solo se pueden editar en el original. Puedes cambiarle la categoría o la nota.
+              {needsRate && " Es en una moneda distinta a tu principal -- ingresa la tasa de cambio para que se calcule bien en tus totales."}
             </p>
           )
         )}

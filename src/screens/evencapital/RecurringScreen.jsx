@@ -34,7 +34,7 @@ export default function RecurringScreen({ accounts, categories, recurring, onCre
     <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
       {recurring.length === 0 && (
         <EmptyState icon={<Repeat size={28} strokeWidth={1.5} />} title="Todavía no hay transacciones recurrentes">
-          Tocá "Nueva transacción recurrente" para crear la primera.
+          Toca "Nueva transacción recurrente" para crear la primera.
         </EmptyState>
       )}
       {recurring.map((r) => (

@@ -17,8 +17,18 @@ Reglas:
 
 ## 2026-12-14
 
-- Idea de Nicolas: si al crear un gasto en un grupo vinculado dejás la
-  Descripción vacía y la completás después, ahora se rellena sola en la
+- Pase completo de voseo a tú en toda la UI de la app (16 archivos; el
+  resto de los 22 que se habían estimado originalmente resultaron ser solo
+  comentarios de código, fuera de alcance a propósito). Varias rondas de
+  búsqueda: un regex por lista de palabras explícitas se quedó corto (no
+  detectaba texto JSX suelto entre etiquetas, sin comillas alrededor), así
+  que se repitió con un patrón más amplio basado en la tilde final de
+  á/é/í (marca gramatical confiable del voseo) hasta confirmar cero
+  coincidencias reales restantes. Sin test automático (es texto, no
+  lógica) -- 62 tests existentes sin cambios, build limpio.
+
+- Idea de Nicolas: si al crear un gasto en un grupo vinculado dejas la
+  Descripción vacía y la completas después, ahora se rellena sola en la
   transacción espejo de EvenCapital -- mismo mecanismo que ya existía para
   Categoría (`reconcileLink`, `evenGroupSync.js`: `titleNeedsFill`, igual
   patrón que `categoryNeedsFill`, "si sigue vacía y ahora hay una, se

@@ -371,7 +371,7 @@ export default function EstadisticasTab({ userId, settings, accounts, categories
           <EmptyState title="Cargando…" />
         ) : arcs.length === 0 ? (
           <EmptyState title={filtering && monthTxCount > 0 ? "Nada coincide con el filtro" : "Nada registrado este mes"}>
-            {filtering && monthTxCount > 0 ? "Probá cambiando los filtros." : `${type === "income" ? "Ingresos" : "Gastos"} de ${MONTH_LABEL(viewMonth)} van a aparecer acá.`}
+            {filtering && monthTxCount > 0 ? "Prueba cambiando los filtros." : `${type === "income" ? "Ingresos" : "Gastos"} de ${MONTH_LABEL(viewMonth)} van a aparecer acá.`}
           </EmptyState>
         ) : (
           <div onClick={() => setSelectedKey(null)}>

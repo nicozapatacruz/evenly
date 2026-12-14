@@ -41,7 +41,7 @@ export default function PhotoImportEntryScreen({ groups, accounts, onBack, onExt
       });
       const candidates = parseTransactionCandidates(text);
       if (candidates.length === 0) {
-        showError("No se reconoció ningún texto en la foto. Probá con otra más nítida.");
+        showError("No se reconoció ningún texto en la foto. Prueba con otra más nítida.");
         return;
       }
       onExtracted(candidates, accountId, date);
@@ -61,7 +61,7 @@ export default function PhotoImportEntryScreen({ groups, accounts, onBack, onExt
           en tu propio celular: la foto nunca se sube a ningún servidor.
         </p>
 
-        <Field label="Foto" required error={touched.photo && !pendingFile ? "Elegí una foto." : ""}>
+        <Field label="Foto" required error={touched.photo && !pendingFile ? "Elige una foto." : ""}>
           <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
             {previewUrl && (
               <div style={{ position: "relative", width: "100%", aspectRatio: "1 / 0.8", borderRadius: 16, overflow: "hidden", border: "1px solid #DDD2BE" }}>
@@ -98,7 +98,7 @@ export default function PhotoImportEntryScreen({ groups, accounts, onBack, onExt
               value={accountId}
               onChange={setAccountId}
               onBlur={() => touch("accountId")}
-              placeholder="Elegí una cuenta"
+              placeholder="Elige una cuenta"
               groups={groups
                 .filter((g) => !g.deleted && g.system_key !== "split_ledger")
                 .map((g) => ({

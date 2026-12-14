@@ -670,7 +670,7 @@ function RecoverPasswordScreen({ onComplete, onCancel }) {
     <div style={{ ...styles.app, alignItems: "center", justifyContent: "center" }}>
       <div style={{ width: "100%", maxWidth: 400, background: "#FBF8F2", borderRadius: 20, padding: "36px 28px", boxShadow: "0 4px 32px rgba(0,0,0,0.08)", margin: "0 16px" }}>
         <h1 style={{ ...styles.h1, textAlign: "center", marginBottom: 4 }}>Evenly</h1>
-        <p style={{ ...styles.muted, padding: 0, textAlign: "center", marginBottom: 28 }}>Elegí tu nueva contraseña</p>
+        <p style={{ ...styles.muted, padding: 0, textAlign: "center", marginBottom: 28 }}>Elige tu nueva contraseña</p>
 
         <form style={{ display: "flex", flexDirection: "column", gap: 12 }} onSubmit={e => { e.preventDefault(); if (!saving) handleSave(); }}>
           <Field label="Nueva contraseña" required error={touched.newPassword && newPassword.length < 4 ? "Debe tener al menos 4 caracteres." : ""}>
@@ -1051,7 +1051,7 @@ function AppShell({ session, onLogout, refreshProfile, patchSession }) {
   }, [loadInvites]);
 
   const handleAcceptInvite = useCallback(async (invite) => {
-    if (!isOnline) { showError("Estás offline, no podés aceptar invitaciones ahora."); return; }
+    if (!isOnline) { showError("Estás offline, no puedes aceptar invitaciones ahora."); return; }
     try {
       const { error: e1 } = await supabase
         .from("group_members")

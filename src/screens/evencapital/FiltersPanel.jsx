@@ -59,7 +59,7 @@ export function FiltersPanel({ draft, setDraft, filters, accountGroups, categori
 
         <MultiPickerField
           rowLabel="Cuenta"
-          title="Elegí una o más cuentas"
+          title="Elige una o más cuentas"
           value={draft.accountIds}
           onChange={(v) => setDraft((d) => ({ ...d, accountIds: v }))}
           groups={accountGroups}
@@ -68,7 +68,7 @@ export function FiltersPanel({ draft, setDraft, filters, accountGroups, categori
 
         <MultiPickerField
           rowLabel="Categorías de gasto"
-          title="Elegí una o más categorías"
+          title="Elige una o más categorías"
           value={selectedExpenseIds}
           onChange={(v) => setDraft((d) => ({ ...d, categoryIds: [...v, ...selectedIncomeIds] }))}
           groups={[{ label: null, items: expenseCategoryItems }]}
@@ -77,7 +77,7 @@ export function FiltersPanel({ draft, setDraft, filters, accountGroups, categori
 
         <MultiPickerField
           rowLabel="Categorías de ingreso"
-          title="Elegí una o más categorías"
+          title="Elige una o más categorías"
           value={selectedIncomeIds}
           onChange={(v) => setDraft((d) => ({ ...d, categoryIds: [...selectedExpenseIds, ...v] }))}
           groups={[{ label: null, items: incomeCategoryItems }]}

@@ -216,7 +216,7 @@ export default function CuentasTab({ session, settings, groups, accounts, accoun
       </div>
       <div style={{ ...styles.form, paddingTop: 12, gap: 8 }}>
         {activeGroups.length === 0 && (
-          <EmptyState title="Todavía no tenés cuentas">Tocá el lápiz arriba para crear tu primer grupo de cuentas.</EmptyState>
+          <EmptyState title="Todavía no tienes cuentas">Toca el lápiz arriba para crear tu primer grupo de cuentas.</EmptyState>
         )}
 
         {activeGroups.map((g) => {
@@ -626,7 +626,7 @@ export function ManageAccounts({ session, group = null, groups, accounts, accoun
         )}
         {group && showCreatedHint && (
           <p style={{ margin: "4px 0 -8px", fontSize: 13, fontFamily: "system-ui, sans-serif", color: "#3B6E62" }}>
-            <strong>Grupo creado.</strong><br />Ahora agregá las cuentas de este grupo.
+            <strong>Grupo creado.</strong><br />Ahora agrega las cuentas de este grupo.
           </p>
         )}
         {group && (
@@ -753,7 +753,7 @@ function openAccountOrEvenGroup(group, accountId, slLinks, onOpenEvenGroup, onOp
     // motivo que el resto de EvenGroup (bypassearía el bloqueo de
     // GroupView si se dejara entrar offline, dejando picar la foto/nombre y
     // fallar recién al guardar).
-    if (!isOnline) { showError?.("Estás offline, no podés editar este grupo ahora."); return; }
+    if (!isOnline) { showError?.("Estás offline, no puedes editar este grupo ahora."); return; }
     const link = (slLinks || [])
       .filter((l) => l.pseudo_account_id === accountId)
       .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))[0];

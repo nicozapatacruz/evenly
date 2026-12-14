@@ -201,7 +201,7 @@ export default function ConfigScreen({
         showError={showError}
         onBack={() => setChangingPassword(false)}
         onSave={async (newPassword) => {
-          if (!isOnline) throw new Error("Estás offline, no podés cambiar la contraseña ahora.");
+          if (!isOnline) throw new Error("Estás offline, no puedes cambiar la contraseña ahora.");
           const { error } = await supabase.auth.updateUser({ password: newPassword });
           if (error) throw error;
           showSuccess("Contraseña actualizada.");
@@ -221,7 +221,7 @@ export default function ConfigScreen({
         onLogout={onLogout}
         onChangePassword={() => setChangingPassword(true)}
         onSave={async ({ photoUrl }) => {
-          if (!isOnline) throw new Error("Estás offline, no podés guardar cambios de perfil ahora.");
+          if (!isOnline) throw new Error("Estás offline, no puedes guardar cambios de perfil ahora.");
           const { error } = await supabase.from("profiles").update({ photo_url: photoUrl }).eq("id", session.userId);
           if (error) throw error;
           await refreshProfile();
@@ -417,11 +417,11 @@ function ProfileScreen({ session, onBack, onLogout, onChangePassword, onSave, is
     <div style={styles.screen}>
       <TopBar title="Perfil" onBack={onBack} />
       <div style={styles.form}>
-        <PhotoPicker previewUrl={photoUrl} onChange={handlePhoto} onClear={clearPhoto} shape="circle" disabled={!isOnline} onDisabledClick={() => showError("Estás offline, no podés cambiar la foto ahora.")} />
+        <PhotoPicker previewUrl={photoUrl} onChange={handlePhoto} onClear={clearPhoto} shape="circle" disabled={!isOnline} onDisabledClick={() => showError("Estás offline, no puedes cambiar la foto ahora.")} />
 
         <p style={{ ...styles.muted, padding: 0, fontSize: 12 }}>@{session.username}</p>
 
-        <button style={{ ...styles.btnSecondary, opacity: isOnline ? 1 : 0.5 }} onClick={() => { if (!isOnline) { showError("Estás offline, no podés cambiar la contraseña ahora."); return; } onChangePassword(); }}>
+        <button style={{ ...styles.btnSecondary, opacity: isOnline ? 1 : 0.5 }} onClick={() => { if (!isOnline) { showError("Estás offline, no puedes cambiar la contraseña ahora."); return; } onChangePassword(); }}>
           Cambiar contraseña
         </button>
 
@@ -477,7 +477,7 @@ function ChangePasswordScreen({ session, onBack, onSave, isOnline = true, showEr
     if (saving) return;
     setErr("");
     if (!canSave) { setTouched({ currentPassword: true, newPassword: true, confirmPassword: true }); return; }
-    if (!isOnline) { showError("Estás offline, no podés cambiar la contraseña ahora."); return; }
+    if (!isOnline) { showError("Estás offline, no puedes cambiar la contraseña ahora."); return; }
     setSaving(true);
     try {
       const { error } = await supabase.auth.signInWithPassword({ email: session.email, password: currentPassword });
@@ -671,7 +671,7 @@ function EvenGroupSettings({ session, groups, reloadGroups, onCreateGroup, onOpe
   // tiene sentido encolar "activar notificaciones" sin señal -- pedir el
   // permiso y suscribirse al push ya requieren red de por sí.
   const handleTogglePush = async (next) => {
-    if (!isOnline) { showError("Estás offline, no podés cambiar esto ahora."); return; }
+    if (!isOnline) { showError("Estás offline, no puedes cambiar esto ahora."); return; }
     setTogglingPush(true);
     try {
       if (next) {
@@ -780,7 +780,7 @@ function EvenGroupSettings({ session, groups, reloadGroups, onCreateGroup, onOpe
         onChange={(v) => handleDefaultGroupChange({ target: { value: v } })}
         onClear={() => handleDefaultGroupChange({ target: { value: "" } })}
         placeholder="Ninguno"
-        title="Elegí un grupo por defecto"
+        title="Elige un grupo por defecto"
         disabled={savingDefault || !!onlyGroupId}
         blockedReason={onlyGroupId ? "Solo tienes un grupo, así que ese queda fijo como por defecto." : undefined}
         groups={[{ label: null, items: (groups || []).map((g) => ({ value: g.id, label: g.name })) }]}
@@ -848,7 +848,7 @@ function EvenGroupSettings({ session, groups, reloadGroups, onCreateGroup, onOpe
       </div>
       <button
         style={{ ...styles.btnDashed, opacity: isOnline ? 1 : 0.5 }}
-        onClick={() => { if (!isOnline) { showError("Estás offline, no podés crear un grupo ahora."); return; } onCreateGroup(); }}
+        onClick={() => { if (!isOnline) { showError("Estás offline, no puedes crear un grupo ahora."); return; } onCreateGroup(); }}
       >
         <Plus size={16} /> Crear grupo
       </button>

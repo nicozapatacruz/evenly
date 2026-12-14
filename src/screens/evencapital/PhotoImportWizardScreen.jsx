@@ -314,7 +314,7 @@ function WizardStep({ userId, settings, candidate, savedEntry, rule, categories,
         </div>
         {(touched.amount && !validAmount) || !amount ? (
           <p style={{ margin: "-6px 0 0", fontSize: 13, textAlign: "center", color: touched.amount && !validAmount ? "#B0473A" : "#8A7F72", fontFamily: "system-ui, sans-serif" }}>
-            {touched.amount && !validAmount ? "Ingresá un importe válido." : "Tocá el número para escribir el importe."}
+            {touched.amount && !validAmount ? "Ingresa un importe válido." : "Toca el número para escribir el importe."}
           </p>
         ) : null}
 
@@ -327,7 +327,7 @@ function WizardStep({ userId, settings, candidate, savedEntry, rule, categories,
             onChange={setCategoryId}
             onClear={() => setCategoryId("")}
             placeholder="Sin categoría"
-            title="Elegí una categoría"
+            title="Elige una categoría"
             groups={[{ label: null, items: typeCategories.map((c) => ({ value: c.id, label: c.name, icon: c.icon })) }]}
           />
         </Field>

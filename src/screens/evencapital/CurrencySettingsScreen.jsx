@@ -63,7 +63,7 @@ export default function CurrencySettingsScreen({ session, settings, reload, show
         <PickerField
           rowLabel="Moneda principal"
           info="Es la moneda por defecto sugerida al crear una cuenta nueva. No afecta a las cuentas que ya existen."
-          title="Elegí la moneda"
+          title="Elige la moneda"
           value={mainCurrency}
           onChange={setMainCurrency}
           groups={[{ label: null, items: CURRENCY_LIST.map((c) => ({ value: c, label: c, icon: CURRENCIES[c].symbol })) }]}

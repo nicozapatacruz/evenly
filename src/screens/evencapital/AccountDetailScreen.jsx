@@ -206,7 +206,7 @@ export default function AccountDetailScreen({ session, account = null, groups, a
             mismo criterio que paymentAccountGroups más abajo. */}
         <PickerField
           rowLabel="Grupo"
-          title="Elegí un grupo"
+          title="Elige un grupo"
           value={groupId}
           onChange={setGroupId}
           disabled={groupLocked}
@@ -240,7 +240,7 @@ export default function AccountDetailScreen({ session, account = null, groups, a
 
         <PickerField
           rowLabel="Moneda"
-          title="Elegí la moneda"
+          title="Elige la moneda"
           value={currency}
           onChange={setCurrency}
           disabled={hasTransactions}
@@ -265,19 +265,19 @@ export default function AccountDetailScreen({ session, account = null, groups, a
             <Field
               required={autoPay}
               error={paymentAccountCurrencyMismatch
-                ? "La cuenta de pago asociada está en otra moneda. Para cambiar la moneda de la tarjeta debés quitar la cuenta asociada primero y luego asociar una en la misma moneda."
+                ? "La cuenta de pago asociada está en otra moneda. Para cambiar la moneda de la tarjeta debes quitar la cuenta asociada primero y luego asociar una en la misma moneda."
                 : (touched.paymentAccountId && paymentAccountRequired ? "Este campo es obligatorio." : "")}
             >
               <PickerField
                 rowLabel="Cuenta de pago"
                 info="Cuenta de la cual se pagará esta tarjeta de crédito."
-                title="Elegí una cuenta"
+                title="Elige una cuenta"
                 required={autoPay}
                 value={paymentAccountId}
                 onChange={setPaymentAccountId}
                 onClear={() => setPaymentAccountId("")}
                 onBlur={() => touch("paymentAccountId")}
-                placeholder="Elegí una cuenta"
+                placeholder="Elige una cuenta"
                 groups={paymentAccountGroups}
                 emptyMessage="No hay cuentas en esa moneda para elegir."
               />

@@ -62,7 +62,7 @@ export default function EvenGroupTab({
   // donde este archivo de verdad habla con la base (ver comentario arriba
   // del export default).
   const blockOffline = useCallback(() => {
-    showError("Estás offline, no podés hacer esto ahora.");
+    showError("Estás offline, no puedes hacer esto ahora.");
   }, [showError]);
 
   const loadGroupInvites = useCallback(async (groupId) => {
@@ -614,7 +614,7 @@ function Home({ groups, loading, session, evenCapital, onOpen, onNewExpense, isO
       {!loading && groups && groups.length > 0 && (
         <button
           style={{ ...styles.fab, bottom: "calc(78px + env(safe-area-inset-bottom))", opacity: isOnline ? 1 : 0.5 }}
-          onClick={() => { if (!isOnline) { showError("Estás offline, no podés crear un gasto ahora."); return; } onNewExpense(); }}
+          onClick={() => { if (!isOnline) { showError("Estás offline, no puedes crear un gasto ahora."); return; } onNewExpense(); }}
           aria-label="Agregar gasto"
         >
           <Plus size={24} strokeWidth={2.5} />
@@ -810,7 +810,7 @@ function GroupForm({ group = null, session, evenCapital, onCancel, onCreate, onS
       if (hasEmptyCategory) setCatsOpen(true);
       return false;
     }
-    if (!isOnline) { showError("Estás offline, no podés hacer esto ahora."); return false; }
+    if (!isOnline) { showError("Estás offline, no puedes hacer esto ahora."); return false; }
     setSaving(true);
     try {
       const resolvedPhotoUrl = await resolvePhotoUrl({ pendingFile, removed, currentUrl: group.photoUrl });
@@ -933,7 +933,7 @@ function GroupForm({ group = null, session, evenCapital, onCancel, onCreate, onS
       />
       <div style={styles.form}>
         {/* Foto del grupo */}
-        <PhotoPicker previewUrl={photoUrl} onChange={handlePhoto} onClear={clearPhoto} shape="square" disabled={!isOnline} onDisabledClick={() => showError("Estás offline, no podés hacer esto ahora.")} />
+        <PhotoPicker previewUrl={photoUrl} onChange={handlePhoto} onClear={clearPhoto} shape="square" disabled={!isOnline} onDisabledClick={() => showError("Estás offline, no puedes hacer esto ahora.")} />
 
         <div style={{ display: "flex", alignItems: "center", gap: 12, minHeight: 40, borderBottom: "1px solid #ECE3D3", fontFamily: "system-ui, sans-serif" }}>
           <span style={{ flexShrink: 0, whiteSpace: "nowrap", fontSize: 13, color: "#6B6355" }}>
@@ -954,7 +954,7 @@ function GroupForm({ group = null, session, evenCapital, onCancel, onCreate, onS
 
         <PickerField
           rowLabel={isEditing ? "Moneda principal" : "Moneda principal del grupo"}
-          title="Elegí la moneda"
+          title="Elige la moneda"
           value={baseCurrency}
           onChange={setBaseCurrency}
           groups={[{ label: null, items: CURRENCY_LIST.map((c) => ({ value: c, label: c, icon: CURRENCIES[c].symbol })) }]}
@@ -1122,7 +1122,7 @@ function GroupForm({ group = null, session, evenCapital, onCancel, onCreate, onS
             </div>
             <button style={styles.btnDashed} onClick={addMemberField}><Plus size={16} /> Agregar persona</button>
             {touched.members && !hasEnoughMembers && (
-              <p style={{ margin: "-4px 0 0", fontSize: 12, color: "#B0473A", fontFamily: "system-ui, sans-serif" }}>Agregá al menos una persona.</p>
+              <p style={{ margin: "-4px 0 0", fontSize: 12, color: "#B0473A", fontFamily: "system-ui, sans-serif" }}>Agrega al menos una persona.</p>
             )}
           </>
         )}
@@ -1293,7 +1293,7 @@ function EvenGroupCapitalLink({
   };
 
   const handleUnlink = async () => {
-    if (!isOnline) { showError("Estás offline, no podés hacer esto ahora."); return; }
+    if (!isOnline) { showError("Estás offline, no puedes hacer esto ahora."); return; }
     setUnlinking(true);
     try {
       await unlinkGroup(activeLink.id);
@@ -1353,7 +1353,7 @@ function EvenGroupCapitalLink({
             onChange={onOwnAccountChange}
             onBlur={() => touch("mmOwnAccountId")}
             groups={accountGroups}
-            placeholder="Elegí una cuenta"
+            placeholder="Elige una cuenta"
           />
           {touched.mmOwnAccountId && !ownAccountId && (
             <p style={{ margin: "-8px 0 0", fontSize: 12, fontFamily: "system-ui, sans-serif", color: "#B0473A" }}>Este campo es obligatorio.</p>
@@ -1366,7 +1366,7 @@ function EvenGroupCapitalLink({
             onChange={onOtherAccountChange}
             onBlur={() => touch("mmOtherAccountId")}
             groups={accountGroups}
-            placeholder="Elegí una cuenta"
+            placeholder="Elige una cuenta"
           />
           {touched.mmOtherAccountId && !otherAccountId && (
             <p style={{ margin: "-8px 0 0", fontSize: 12, fontFamily: "system-ui, sans-serif", color: "#B0473A" }}>Este campo es obligatorio.</p>
@@ -1429,7 +1429,7 @@ function EvenGroupCapitalLink({
 
           <ToggleField
             label="Mostrar categoría de grupo en gastos"
-            description="Si lo apagás, el campo de categoría de este grupo no aparece al crear/editar un gasto. Se reemplaza por el logo de EvenCapital en el resumen. Tu categoría personal (si participás) no se ve afectada."
+            description="Si lo apagas, el campo de categoría de este grupo no aparece al crear/editar un gasto. Se reemplaza por el logo de EvenCapital en el resumen. Tu categoría personal (si participas) no se ve afectada."
             checked={showGroupCategory}
             onChange={onShowGroupCategoryChange}
           />
@@ -1504,7 +1504,7 @@ function SortableCategoryRow({ cat, onEditIcon, onChangeLabel, onRemove, draggab
    ========================================================================= */
 
 function GroupView({ group, session, evenCapital, onRefresh, onBack, onAddExpense, onOpenExpense, onOpenPayment, onSettleUp, onEditGroup, onSoftDeleteExpense, isOnline = true, showError }) {
-  const blockOffline = () => showError("Estás offline, no podés hacer esto ahora.");
+  const blockOffline = () => showError("Estás offline, no puedes hacer esto ahora.");
   // Si el vínculo con EvenCapital tiene "Mostrar categoría de grupo" apagado,
   // el ícono/nombre de categoría de cada gasto se reemplaza acá por el logo
   // de EvenCapital (ver ExpenseForm, donde se esconde el campo del form).
@@ -1754,7 +1754,7 @@ function GroupView({ group, session, evenCapital, onRefresh, onBack, onAddExpens
         <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 6, padding: "0 20px" }}>
           {activityItems.length === 0 && (
             <EmptyState icon={<Receipt size={28} strokeWidth={1.5} />} title="Todavía no hay actividad">
-              Tocá el "+" de abajo para cargar el primer gasto del grupo.
+              Toca el "+" de abajo para cargar el primer gasto del grupo.
             </EmptyState>
           )}
           {(() => {
@@ -1941,7 +1941,7 @@ function ExpenseDetail({ group, expenseId, evenCapital, onBack, onEdit, isOnline
         onBack={onBack}
         right={
           <button
-            onClick={() => { if (!isOnline) { showError("Estás offline, no podés editar este gasto ahora."); return; } onEdit(e.id); }}
+            onClick={() => { if (!isOnline) { showError("Estás offline, no puedes editar este gasto ahora."); return; } onEdit(e.id); }}
             style={{ display: "flex", alignItems: "center", gap: 5, border: "none", background: "transparent", color: "#C75D3B", fontWeight: 700, fontSize: 13.5, fontFamily: "system-ui, sans-serif", padding: "6px 4px", opacity: isOnline ? 1 : 0.5 }}
           >
             <Pencil size={15} /> Editar
@@ -2457,13 +2457,13 @@ function ExpenseForm({ group, expenseId, extraHeaderField, onCancel, onSave, onD
               compact
               value={currency}
               onChange={setCurrency}
-              title="Elegí la moneda"
+              title="Elige la moneda"
               groups={[{ label: null, items: [baseCurrency, ...CURRENCY_LIST.filter((c) => c !== baseCurrency)].map((c) => ({ value: c, label: c, icon: CURRENCIES[c]?.symbol })) }]}
             />
           </div>
         </div>
         {touched.amount && !validAmount && (
-          <p style={{ margin: "-6px 0 0", fontSize: 13, textAlign: "center", color: "#B0473A", fontFamily: "system-ui, sans-serif" }}>Ingresá un importe válido.</p>
+          <p style={{ margin: "-6px 0 0", fontSize: 13, textAlign: "center", color: "#B0473A", fontFamily: "system-ui, sans-serif" }}>Ingresa un importe válido.</p>
         )}
 
         {extraHeaderField}
@@ -2479,8 +2479,8 @@ function ExpenseForm({ group, expenseId, extraHeaderField, onCancel, onSave, onD
               onChange={setMmAccountId}
               onBlur={() => touch("mmAccountId")}
               disabled={!mmChoicesLoaded}
-              placeholder={mmChoicesLoaded ? "Elegí una cuenta" : "Cargando…"}
-              title="Elegí una cuenta"
+              placeholder={mmChoicesLoaded ? "Elige una cuenta" : "Cargando…"}
+              title="Elige una cuenta"
               groups={evenCapital.groups
                 .filter((g) => !g.deleted && g.system_key !== "split_ledger")
                 .map((g) => ({
@@ -2496,14 +2496,14 @@ function ExpenseForm({ group, expenseId, extraHeaderField, onCancel, onSave, onD
           <PickerField
             rowLabel="Cuenta de lo prestado"
             badge={<EvenGroupIcon size={13} style={{ position: "relative", top: "-1px" }} />}
-            info="Para este gasto puntual: de dónde sale (o adónde entra) lo que prestás, si tu grupo tiene configurada una cuenta para eso. Dejalo vacío para usar 'Cuenta' de arriba, como siempre."
+            info="Para este gasto puntual: de dónde sale (o adónde entra) lo que prestas, si tu grupo tiene configurada una cuenta para eso. Déjalo vacío para usar 'Cuenta' de arriba, como siempre."
             value={mmLoanAccountId}
             onChange={setMmLoanAccountId}
             onClear={() => { setMmLoanAccountId(""); touch("mmLoanAccountId"); }}
             onBlur={() => touch("mmLoanAccountId")}
             disabled={!mmChoicesLoaded}
             placeholder={mmChoicesLoaded ? "Misma que 'Cuenta'" : "Cargando…"}
-            title="Elegí una cuenta"
+            title="Elige una cuenta"
             groups={evenCapital.groups
               .filter((g) => !g.deleted && g.system_key !== "split_ledger")
               .map((g) => ({
@@ -2524,7 +2524,7 @@ function ExpenseForm({ group, expenseId, extraHeaderField, onCancel, onSave, onD
               onClear={() => setMmCategoryId("")}
               disabled={!mmChoicesLoaded}
               placeholder={mmChoicesLoaded ? "Sin categoría" : "Cargando…"}
-              title="Elegí una categoría"
+              title="Elige una categoría"
               groups={[{
                 label: null,
                 items: evenCapital.categories.filter((c) => c.type === "expense" && !c.deleted).map((c) => ({ value: c.id, label: c.name, icon: c.icon })),
@@ -2543,7 +2543,7 @@ function ExpenseForm({ group, expenseId, extraHeaderField, onCancel, onSave, onD
           <Field>
             <PickerField
               rowLabel={activeLink ? `Categoría de ${group.name}` : "Categoría"}
-              title="Elegí una categoría"
+              title="Elige una categoría"
               value={category}
               onChange={setCategory}
               groups={[{
@@ -2855,7 +2855,7 @@ function NewExpense({ group, groups, defaultGroupId, expenseId, onCancel, onSave
         value={pickedGroupId}
         onChange={setPickedGroupId}
         placeholder="Selecciona un grupo…"
-        title="Elegí un grupo"
+        title="Elige un grupo"
         groups={[{ label: null, items: (groups || []).map((g) => ({ value: g.id, label: g.name })) }]}
       />
     </Field>
@@ -2912,7 +2912,7 @@ function PaymentDetail({ group, paymentId, onBack, onEdit, isOnline = true, show
         onBack={onBack}
         right={
           <button
-            onClick={() => { if (!isOnline) { showError("Estás offline, no podés editar este pago ahora."); return; } onEdit(p.id); }}
+            onClick={() => { if (!isOnline) { showError("Estás offline, no puedes editar este pago ahora."); return; } onEdit(p.id); }}
             style={{ display: "flex", alignItems: "center", gap: 5, border: "none", background: "transparent", color: "#C75D3B", fontWeight: 700, fontSize: 13.5, fontFamily: "system-ui, sans-serif", padding: "6px 4px", opacity: isOnline ? 1 : 0.5 }}
           >
             <Pencil size={15} /> Editar
@@ -3184,13 +3184,13 @@ function SettleUp({ group, paymentId, prefill, onCancel, onSave, onDelete, sessi
               small
               value={currency}
               onChange={setCurrency}
-              title="Elegí la moneda"
+              title="Elige la moneda"
               groups={[{ label: null, items: [baseCurrency, ...CURRENCY_LIST.filter((c) => c !== baseCurrency)].map((c) => ({ value: c, label: c, icon: CURRENCIES[c]?.symbol })) }]}
             />
           </div>
         </div>
         {amountTouched && !validAmount && (
-          <p style={{ margin: "-6px 0 0", fontSize: 13, textAlign: "right", color: "#B0473A", fontFamily: "system-ui, sans-serif" }}>Ingresá un importe válido.</p>
+          <p style={{ margin: "-6px 0 0", fontSize: 13, textAlign: "right", color: "#B0473A", fontFamily: "system-ui, sans-serif" }}>Ingresa un importe válido.</p>
         )}
 
         <DateRow label="Fecha" value={date} onChange={setDate} />
@@ -3206,8 +3206,8 @@ function SettleUp({ group, paymentId, prefill, onCancel, onSave, onDelete, sessi
               onChange={setMmAccountId}
               onBlur={() => touch("mmAccountId")}
               disabled={!mmChoicesLoaded}
-              placeholder={mmChoicesLoaded ? "Elegí una cuenta" : "Cargando…"}
-              title="Elegí una cuenta"
+              placeholder={mmChoicesLoaded ? "Elige una cuenta" : "Cargando…"}
+              title="Elige una cuenta"
               groups={evenCapital.groups
                 .filter((g) => !g.deleted && g.system_key !== "split_ledger")
                 .map((g) => ({
@@ -3223,14 +3223,14 @@ function SettleUp({ group, paymentId, prefill, onCancel, onSave, onDelete, sessi
           <PickerField
             rowLabel="Cuenta de lo prestado"
             badge={<EvenGroupIcon size={13} style={{ position: "relative", top: "-1px" }} />}
-            info="Para este pago puntual: de dónde sale (o adónde entra) lo que se salda, si tu grupo tiene configurada una cuenta para eso. Dejalo vacío para usar 'Cuenta' de arriba, como siempre."
+            info="Para este pago puntual: de dónde sale (o adónde entra) lo que se salda, si tu grupo tiene configurada una cuenta para eso. Déjalo vacío para usar 'Cuenta' de arriba, como siempre."
             value={mmLoanAccountId}
             onChange={setMmLoanAccountId}
             onClear={() => { setMmLoanAccountId(""); touch("mmLoanAccountId"); }}
             onBlur={() => touch("mmLoanAccountId")}
             disabled={!mmChoicesLoaded}
             placeholder={mmChoicesLoaded ? "Misma que 'Cuenta'" : "Cargando…"}
-            title="Elegí una cuenta"
+            title="Elige una cuenta"
             groups={evenCapital.groups
               .filter((g) => !g.deleted && g.system_key !== "split_ledger")
               .map((g) => ({
@@ -3362,7 +3362,7 @@ function InviteScreen({ group, session, groupInvites = [], onBack, onSend, onCan
         </div>
         </div>
         {touched.member && !selectedMemberId && (
-          <p style={{ margin: "-4px 0 0", fontSize: 12, color: "#B0473A", fontFamily: "system-ui, sans-serif" }}>Elegí a qué miembro corresponde.</p>
+          <p style={{ margin: "-4px 0 0", fontSize: 12, color: "#B0473A", fontFamily: "system-ui, sans-serif" }}>Elige a qué miembro corresponde.</p>
         )}
 
         <div style={{ display: "flex", alignItems: "center", gap: 12, minHeight: 40, borderBottom: "1px solid #ECE3D3", fontFamily: "system-ui, sans-serif" }}>

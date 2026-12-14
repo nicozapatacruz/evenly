@@ -17,6 +17,15 @@ Reglas:
 
 ## 2026-12-14
 
+- Idea de Nicolas: si al crear un gasto en un grupo vinculado dejás la
+  Descripción vacía y la completás después, ahora se rellena sola en la
+  transacción espejo de EvenCapital -- mismo mecanismo que ya existía para
+  Categoría (`reconcileLink`, `evenGroupSync.js`: `titleNeedsFill`, igual
+  patrón que `categoryNeedsFill`, "si sigue vacía y ahora hay una, se
+  rellena"). No aplica a pagos (su título nunca arranca vacío, siempre cae
+  a "Pago" por defecto). Sin test automático nuevo (misma función ya sin
+  cobertura por tocar Supabase directo, no hay mock para eso en el repo).
+
 - Corrida `/code-review max` sobre los 8 commits del 2026-12-13 (a pedido
   de Nicolas, antes de confiar en un día tan grande de cambios de sync) —
   15 bugs reales confirmados, documentados completos en `PENDIENTES.md`

@@ -415,8 +415,11 @@ async function reconcileLink(link, userId, mainCurrency, accountsById) {
     // a mano en EvenCapital nunca se pisa solo en la próxima vuelta.
     // EXCEPCIÓN: si todavía no tiene ninguna (null, nunca se eligió una al
     // crearla) y ahora sí hay una elegida en "Categoría personal", se rellena
-    // -- si no, elegirla ahí después de guardar el gasto no hacía nada.
+    // -- si no, elegirla ahí después de guardar el gasto no hacía nada. Mismo
+    // criterio para la Descripción: si el gasto no tenía una al crearse
+    // (quedó null en EvenCapital) y después se completó, se rellena acá.
     const categoryNeedsFill = !existing.category_id && d.category_id;
+    const titleNeedsFill = !existing.title && d.title;
     const amountMain = amountMainFor(d, existing);
     const needsUpdate = existing.deleted
       || existing.account_id !== d.account_id
@@ -425,7 +428,8 @@ async function reconcileLink(link, userId, mainCurrency, accountsById) {
       || existing.currency !== d.currency
       || Number(existing.amount_main) !== amountMain
       || new Date(existing.date).getTime() !== new Date(d.date).getTime()
-      || categoryNeedsFill;
+      || categoryNeedsFill
+      || titleNeedsFill;
     if (needsUpdate) {
       const currencyChanged = existing.currency !== d.currency;
       toUpdate.push({
@@ -436,6 +440,7 @@ async function reconcileLink(link, userId, mainCurrency, accountsById) {
           date: new Date(d.date).toISOString(), deleted: false,
           ...(currencyChanged ? { exchange_rate: null } : {}),
           ...(categoryNeedsFill ? { category_id: d.category_id } : {}),
+          ...(titleNeedsFill ? { title: d.title } : {}),
         },
       });
     }

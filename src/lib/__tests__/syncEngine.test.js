@@ -22,6 +22,16 @@ describe("resolvePullCursor", () => {
     const result = resolvePullCursor(cursor, lastFullPullAt, now);
     expect(result).toBe("2026-12-12T10:59:55.000Z");
   });
+
+  // Regresión del /code-review de hoy: un cursor corrupto en sync_meta
+  // (no debería pasar nunca, pero si pasa) reventaba `new Date(...)` sin
+  // capturarse, abortando toda la cascada de runFullSync en silencio en
+  // cada ciclo hasta corregirlo a mano -- mejor tratarlo como "sin cursor".
+  it("un cursor corrupto (no parseable) se trata como si no hubiera cursor, no revienta", () => {
+    const now = Date.parse("2026-12-12T12:00:00.000Z");
+    const lastFullPullAt = now - 1000;
+    expect(resolvePullCursor("esto-no-es-una-fecha", lastFullPullAt, now)).toBeNull();
+  });
 });
 
 describe("computeNextCursor", () => {

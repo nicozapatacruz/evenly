@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { AlertTriangle, ChevronDown, ChevronUp } from "lucide-react";
 import { styles } from "../lib/styles.js";
 import { retryQueueItem, discardQueueItem } from "../lib/writeQueue.js";
@@ -7,12 +7,20 @@ import { retryQueueItem, discardQueueItem } from "../lib/writeQueue.js";
 // permanente del servidor (ej. un índice único, no un simple corte de red)
 // ya no se nota al toque porque la pantalla nunca esperó la respuesta --
 // sin este cartel, ese cambio quedaría perdido en silencio para siempre.
-// Arranca colapsado: solo el conteo, con el detalle (y las 2 acciones) un
-// tap más adentro, para no competir con el resto de la pantalla.
 const OP_LABELS = { insert: "Crear", update: "Editar", hard_delete: "Borrar", upsert: "Guardar" };
 
 export default function FailedWritesBanner({ items }) {
   const [open, setOpen] = useState(false);
+  // Se abre solo la primera vez que aparece un fallo nuevo (de 0 a 1+, o
+  // crece el conteo) -- un fallo permanente ya no tiene ningún otro aviso
+  // instantáneo (ver punto 1 de la revisión, 2026-12-13), así que dejarlo
+  // colapsado por default lo enterraría igual.
+  const prevCountRef = useRef(0);
+  useEffect(() => {
+    if (items.length > prevCountRef.current) setOpen(true);
+    prevCountRef.current = items.length;
+  }, [items.length]);
+
   if (!items.length) return null;
   return (
     <div style={{ ...styles.toast, background: "#B0473A", padding: 0, overflow: "hidden", textAlign: "left" }}>
@@ -44,7 +52,7 @@ export default function FailedWritesBanner({ items }) {
                   Reintentar
                 </button>
                 <button
-                  onClick={() => discardQueueItem(item.rawIds)}
+                  onClick={() => discardQueueItem(item.rawIds, { table: item.table, targetId: item.targetId })}
                   style={{ flex: 1, padding: "6px 0", background: "rgba(255,255,255,0.18)", border: "none", borderRadius: 8, color: "#fff", fontSize: 12.5, fontWeight: 600, fontFamily: "system-ui, sans-serif" }}
                 >
                   Descartar

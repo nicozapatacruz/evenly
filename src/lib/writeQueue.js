@@ -29,6 +29,14 @@ function scheduleDrain() {
 
 export async function enqueue(table, op, targetId, payload, meta = {}) {
   await db.write_queue.add({ table, op, targetId, payload, onConflict: meta.onConflict || null, createdAt: Date.now(), status: "pending" });
+  // Si esta misma fila tenía un fallo permanente viejo (ver
+  // getFailedQueueItems/FailedWritesBanner) sin resolver, esta edición
+  // nueva lo retoma -- se reincorpora como "pending" para que el próximo
+  // drenado lo compacte junto con el cambio nuevo (compactQueue agrupa por
+  // table+targetId sin mirar el status), en orden, en vez de quedar
+  // huérfano esperando un Reintentar manual que lo pisaría con el payload
+  // viejo.
+  await db.write_queue.where({ table, targetId, status: "failed" }).modify({ status: "pending", error: null });
   scheduleDrain();
 }
 
@@ -81,14 +89,17 @@ function remapPayloadIds(payload, idMap) {
   return out;
 }
 
-// Distingue un error REAL de Postgres (el pedido llegó al servidor y lo
-// rechazó por un motivo que reintentar sin cambiar nada no va a resolver
-// nunca, ej. un índice único, una violación de RLS) de uno transitorio (sin
-// señal, timeout, portal cautivo -- `withTimeout`/supabase-js tiran una
-// excepción sin `.code`, o un `AbortError`). Un código de error de Postgres
-// es un SQLSTATE: 5 caracteres, letras mayúsculas y dígitos.
+// Distingue un error REAL de Postgres/PostgREST (el pedido llegó al
+// servidor y lo rechazó por un motivo que reintentar sin cambiar nada no va
+// a resolver nunca, ej. un índice único, una violación de RLS, 0 filas
+// donde `.single()` esperaba una) de uno transitorio (sin señal, timeout,
+// portal cautivo -- `withTimeout`/supabase-js tiran una excepción sin
+// `.code`, o un `AbortError`). Dos formas de código reales: un SQLSTATE de
+// Postgres (5 caracteres, letras mayúsculas y dígitos) o un código propio
+// de PostgREST (siempre arranca con "PGRST", ej. "PGRST116" de
+// `.single()` con 0 o 2+ filas).
 export function isPermanentError(e) {
-  return typeof e?.code === "string" && /^[0-9A-Z]{5}$/.test(e.code);
+  return typeof e?.code === "string" && (/^[0-9A-Z]{5}$/.test(e.code) || e.code.startsWith("PGRST"));
 }
 
 // Agrupa (mismo table+targetId) los fallos permanentes marcados por
@@ -104,15 +115,34 @@ export async function getFailedQueueItems() {
   });
 }
 
-// Vuelve a poner "pending" (se reintenta en el próximo drenado) o abandona
-// del todo (ej. "ya existe, no hay nada que arreglar") un cambio marcado
-// como fallo permanente -- ver FailedWritesBanner.jsx.
+// Vuelve a poner "pending" un cambio marcado como fallo permanente, y
+// dispara el drenado -- sin este segundo paso, el cartel lo daba por
+// resuelto (desaparecía de la lista de "failed") pero nada lo subía de
+// verdad hasta que algo más disparara la cola.
 export async function retryQueueItem(rawIds) {
   await db.write_queue.where("id").anyOf(rawIds).modify({ status: "pending", error: null });
+  scheduleDrain();
 }
 
-export async function discardQueueItem(rawIds) {
+// Abandona un cambio ("ya existe, no hay nada que arreglar") -- además de
+// sacarlo de la cola, corrige la copia local contra lo que el servidor
+// REALMENTE tiene para esa fila (antes solo se borraba la entrada de la
+// cola, dejando lo que `offlineSupabase` ya había escrito optimista en
+// Dexie como si fuera válido, hasta el próximo resync completo de
+// respaldo). Si el servidor no tiene esa fila (el insert que se abandona
+// nunca llegó a existir ahí), se borra local también; si sí la tiene (un
+// update/delete abandonado), se reemplaza por el dato real. No aplica a un
+// upsert (su targetId es una clave sintética, no un id real de fila).
+export async function discardQueueItem(rawIds, { table, targetId } = {}) {
   await db.write_queue.bulkDelete(rawIds);
+  if (!table || !targetId || targetId.startsWith("upsert::")) return;
+  try {
+    const { data } = await withTimeout((signal) => supabase.from(table).select("*").eq("id", targetId).maybeSingle().abortSignal(signal), undefined, { cancelable: false });
+    if (data) await db.table(table).put(data);
+    else await db.table(table).delete(targetId);
+  } catch (e) {
+    console.error("discardQueueItem: no se pudo corregir la copia local (se autocorrige solo en el próximo pull)", e);
+  }
 }
 
 // Para el banner (ver FailedWritesBanner.jsx) -- se actualiza solo cuando
@@ -145,6 +175,18 @@ export async function drainQueue() {
   }
 }
 
+// Una vez que el servidor YA aceptó la escritura, un fallo al espejarla en
+// Dexie (cuota, conflicto local) no debe volver a intentar la escritura en
+// el servidor -- eso la duplicaría. Se traga acá (con log), Dexie queda
+// desactualizado hasta el próximo pull en vez de arriesgar un duplicado.
+async function mirrorLocal(fn) {
+  try {
+    await fn();
+  } catch (e) {
+    console.error("writeQueue: la copia local no se pudo actualizar después de una subida exitosa (se autocorrige solo en el próximo pull)", e);
+  }
+}
+
 async function drainQueueOnce() {
   const pending = await db.write_queue.where("status").equals("pending").sortBy("id");
   if (!pending.length) return;
@@ -159,28 +201,34 @@ async function drainQueueOnce() {
         await db.write_queue.bulkDelete(rawIds);
       } else if (op === "insert") {
         const { id: _drop, ...row } = payload;
-        const { data, error } = await withTimeout((signal) => supabase.from(table).insert(row).select().single().abortSignal(signal));
+        const { data, error } = await withTimeout((signal) => supabase.from(table).insert(row).select().single().abortSignal(signal), undefined, { cancelable: false });
         if (error) throw error;
         idMap.set(targetId, data.id);
-        await db.table(table).delete(targetId);
-        await db.table(table).put(data);
+        // Transacción única (no 2 awaits sueltos): para que un useLiveQuery
+        // nunca vea un instante intermedio sin la fila (ni con el id viejo
+        // ni con el nuevo todavía) -- eso podía hacer rebotar una pantalla
+        // que acababa de navegar a ese id.
+        await mirrorLocal(() => db.transaction("rw", db.table(table), async () => {
+          await db.table(table).delete(targetId);
+          await db.table(table).put(data);
+        }));
         await db.write_queue.bulkDelete(rawIds);
       } else if (op === "update") {
         const realId = idMap.get(targetId) || targetId;
-        const { error } = await withTimeout((signal) => supabase.from(table).update(payload).eq("id", realId).abortSignal(signal));
+        const { error } = await withTimeout((signal) => supabase.from(table).update(payload).eq("id", realId).abortSignal(signal), undefined, { cancelable: false });
         if (error) throw error;
-        await db.table(table).update(realId, payload).catch(() => {});
+        await mirrorLocal(() => db.table(table).update(realId, payload));
         await db.write_queue.bulkDelete(rawIds);
       } else if (op === "hard_delete") {
         const realId = idMap.get(targetId) || targetId;
-        const { error } = await withTimeout((signal) => supabase.from(table).delete().eq("id", realId).abortSignal(signal));
+        const { error } = await withTimeout((signal) => supabase.from(table).delete().eq("id", realId).abortSignal(signal), undefined, { cancelable: false });
         if (error) throw error;
-        await db.table(table).delete(realId);
+        await mirrorLocal(() => db.table(table).delete(realId));
         await db.write_queue.bulkDelete(rawIds);
       } else if (op === "upsert") {
-        const { data, error } = await withTimeout((signal) => supabase.from(table).upsert(payload, { onConflict }).select().single().abortSignal(signal));
+        const { data, error } = await withTimeout((signal) => supabase.from(table).upsert(payload, { onConflict }).select().single().abortSignal(signal), undefined, { cancelable: false });
         if (error) throw error;
-        await db.table(table).put(data);
+        await mirrorLocal(() => db.table(table).put(data));
         await db.write_queue.bulkDelete(rawIds);
       }
     } catch (e) {

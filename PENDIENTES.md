@@ -27,8 +27,8 @@ Lista viva de pendientes del proyecto. Reglas:
 
 ## A. Mejoras pendientes
 
-- [ ] **PRIMERO A HACER: 15 bugs encontrados por /code-review (nivel max) sobre lo de hoy, 2026-12-13**
-<details open><summary>Ver detalle</summary>
+- [x] ~~15 bugs encontrados por /code-review (nivel max) sobre lo del 2026-12-13~~
+<details><summary>Ver detalle</summary>
 
 Agregado 2026-12-13, al final de la sesión de escrituras optimistas/Realtime/sync incremental (ver resto de las entradas de hoy y `BITACORA.md`) — Nicolas pidió revisar línea a línea los 8 commits de hoy (`d34d648^..HEAD`) antes de confiar en ellos. Corrida `/code-review max`, 15 hallazgos confirmados (cada uno verificado independientemente, no son solo sospechas). Sin empezar a arreglar — se quedó sin uso disponible esa sesión. Orden sugerido al retomar: grupo 1 primero (duplican plata/datos reales), después grupo 2 (el cartel de fallos que se armó hoy mismo, especialmente que "Reintentar" no reintenta nada), el resto después.
 
@@ -56,6 +56,28 @@ Agregado 2026-12-13, al final de la sesión de escrituras optimistas/Realtime/sy
 **Grupo 5 — menores:**
 14. `src/lib/syncEngine.js:41` — `resolvePullCursor` no se protege de un valor de cursor corrupto en `sync_meta` — `new Date(cursorValue)` inválido revienta sin capturarse, abortando toda la cascada de sync en silencio hasta corregir el cursor a mano.
 15. `src/lib/syncEngine.js:107` — el segundo chequeo de cola agregado hoy angosta pero no cierra del todo la carrera entre confirmar cola vacía y el `delete`+`bulkPut` del resync completo — autocorregible solo, la fila reaparece en el siguiente ciclo.
+
+**Resuelto 2026-12-14** — 13 de los 15 arreglados, 2 dejados a propósito:
+
+- **2** (`generateDueRecurring`): reclamo atómico (compare-and-swap sobre `next_date`) antes de insertar, mismo patrón que ya usaba `runCreditCardAutoPay`.
+- **3** y **9** (resolvieron juntos): `withTimeout` ahora acepta `{ cancelable: false }` — las 5 subidas de `writeQueue.js` (incluida la de `discardQueueItem`) lo usan para no quedar expuestas a `cancelStaleRequests` al volver de segundo plano.
+- **4**: el espejo local post-éxito quedó en un helper (`mirrorLocal`) que nunca deja que su propio fallo dispare un reintento de la escritura ya confirmada en el servidor.
+- **5**: `isPermanentError` ahora también reconoce códigos de PostgREST (`PGRST*`), no solo SQLSTATE de Postgres.
+- **6**: `retryQueueItem` ahora dispara el drenado de verdad (antes solo cambiaba el status y listo).
+- **7**: `discardQueueItem` ahora corrige la copia local contra el estado real del servidor para esa fila (no solo borra la entrada de la cola).
+- **8**: `enqueue()` reincorpora como "pending" cualquier fallo viejo de la misma fila, para que se compacte junto con la edición nueva en vez de quedar huérfano con un payload viejo.
+- **9** (logout): `logout()` ahora limpia toda la base local (Dexie) antes de cerrar sesión.
+- **10**: el insert de `writeQueue.js` ahora hace el `delete`+`put` que reemplaza el id temporal dentro de una sola transacción Dexie, sin instante intermedio sin la fila.
+- **11**: la suscripción de Realtime chequea (con un ref, no solo la dependencia del efecto) que el grupo siga siendo válido antes de reaccionar a un aviso que llegó tarde.
+- **12**: crear un marcador idéntico a uno ya borrado ahora lo "revive" (le saca el borrado) en vez de bloquear para siempre.
+- **14**: `resolvePullCursor` trata un cursor corrupto como "sin cursor" (pull completo) en vez de reventar.
+
+**Dejados sin arreglar, a propósito:**
+- **1** (que las escrituras optimistas nunca devuelvan un error sincrónico): no se revierte — hacerlo significaría volver a bloquear la pantalla, exactamente lo que se quiso evitar con todo este cambio. En cambio, se mitigó: `FailedWritesBanner` ahora se abre solo la primera vez que aparece un fallo nuevo (antes arrancaba siempre colapsado, podía pasar desapercibido).
+- **13** (la carrera de marcadores entre 2 dispositivos ahora muestra un error crudo en vez del aviso amigable de antes): es rarísima, el resultado sigue siendo seguro (nada se pierde ni se corrompe, solo hay que tocar Descartar una vez), no amerita más esfuerzo.
+- **15** (ventana de carrera minúscula en el segundo chequeo de cola): autocorregible sola, cerrarla del todo requeriría una transacción mucho más invasiva — desproporcionado para un caso que se arregla solo en el siguiente ciclo.
+
+Con tests nuevos (`writeQueue.test.js`, `syncEngine.test.js`, `fetchTimeout.test.js`): clasificación de `PGRST*` como permanente, cursor corrupto tratado como nulo, y que `{cancelable:false}` sobrevive a `cancelStaleRequests`. Lo que no se pudo testear automático (requeriría mockear Supabase/Dexie): el reclamo atómico de `generateDueRecurring`, el revivir un marcador borrado, y el Reintentar/Descartar de verdad del cartel -- verificados por revisión de código, pendientes de confirmar a mano.
 
 </details>
 

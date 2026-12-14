@@ -15,15 +15,24 @@ const inFlight = new Set();
 // `buildQuery(signal)` arma y ejecuta la consulta real, encadenando
 // `.abortSignal(signal)` -- así este wrapper no necesita saber nada de la
 // forma particular de cada consulta (select, insert, con o sin .single()).
-export async function withTimeout(buildQuery, ms = DEFAULT_TIMEOUT_MS) {
+//
+// `cancelable` (default true): una LECTURA cancelada a mitad de camino no
+// tiene consecuencia (se vuelve a pedir fresca al instante) -- pero una
+// ESCRITURA (ver writeQueue.js) puede haber llegado a confirmarse en el
+// servidor un instante antes de que `cancelStaleRequests` la aborte acá del
+// lado del cliente; si eso pasa, el error queda sin `.code` (clasificado
+// transitorio) y el próximo drenado reenvía la misma escritura, duplicada.
+// Las escrituras pasan `cancelable: false` para no registrarse acá y nunca
+// quedar expuestas a esa cancelación -- siguen teniendo SU PROPIO timeout.
+export async function withTimeout(buildQuery, ms = DEFAULT_TIMEOUT_MS, { cancelable = true } = {}) {
   const controller = new AbortController();
-  inFlight.add(controller);
+  if (cancelable) inFlight.add(controller);
   const timeout = setTimeout(() => controller.abort(), ms);
   try {
     return await buildQuery(controller.signal);
   } finally {
     clearTimeout(timeout);
-    inFlight.delete(controller);
+    if (cancelable) inFlight.delete(controller);
   }
 }
 

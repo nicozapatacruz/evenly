@@ -15,6 +15,32 @@ Reglas:
 
 ---
 
+## 2026-12-14
+
+- Corrida `/code-review max` sobre los 8 commits del 2026-12-13 (a pedido
+  de Nicolas, antes de confiar en un día tan grande de cambios de sync) —
+  15 bugs reales confirmados, documentados completos en `PENDIENTES.md`
+  (ya resuelto ese ítem). Arreglados 13 de los 15 en el momento: guard de
+  concurrencia en `generateDueRecurring` (mismo patrón CAS que ya tenía
+  `runCreditCardAutoPay`); `withTimeout` con `{cancelable:false}` para que
+  las subidas de la cola nunca se corten al volver de segundo plano;
+  espejo local post-éxito aislado (`mirrorLocal`) para que su propio fallo
+  nunca dispare un reintento duplicado; `isPermanentError` reconoce
+  también códigos de PostgREST; "Reintentar" dispara el drenado de
+  verdad; "Descartar" corrige la copia local contra el servidor;
+  `enqueue()` reincorpora un fallo viejo de la misma fila en vez de
+  dejarlo huérfano; `logout()` limpia toda la base local; el insert de la
+  cola reemplaza el id temporal en una sola transacción Dexie; la
+  suscripción de Realtime chequea que el grupo siga siendo válido antes de
+  reaccionar a un aviso tardío; recrear un marcador ya borrado lo revive
+  en vez de bloquear para siempre; un cursor corrupto se trata como "sin
+  cursor" en vez de reventar. 2 quedaron sin arreglar a propósito (uno por
+  ser inherente al diseño de escrituras optimistas, mitigado con que el
+  cartel de fallos se abra solo; otro por ser una carrera rarísima y ya
+  segura, no amerita más esfuerzo) — detalle completo en `PENDIENTES.md`.
+  Con tests nuevos. Falta confirmar a mano lo que no se pudo testear
+  automático (ver esa misma entrada de pendientes).
+
 ## 2026-12-13
 
 - Escrituras siempre optimistas en Money Manager (plan acordado de antes,

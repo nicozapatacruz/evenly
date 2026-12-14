@@ -556,16 +556,23 @@ export async function generateDueRecurring(userId) {
       next = nextOccurrence(start, r.repeat_unit, r.repeat_interval, next);
       guard += 1;
     }
-    if (toInsert.length) await supabase.from("mm_transactions").insert(toInsert);
-    if (end && next > end) {
+    // Reclamo atómico antes de generar nada (mismo patrón que
+    // runCreditCardAutoPay más abajo): si otra corrida concurrente ya
+    // adelantó next_date, esta condición ya no matchea la fila y se corta
+    // acá sin insertar nada -- sin esto, 2 sincronizaciones solapadas (ya
+    // no tan raras desde que reload() no bloquea más, ver "Escrituras
+    // siempre optimistas") podían generar la misma transacción 2 veces.
+    const claimQuery = end && next > end
       // Ya cumplió su end_date y generó todas sus ocurrencias — borrado
       // blando (mismo patrón que el resto de EvenCapital, ver deleted en
       // RecurringScreen), para que el pull incremental de syncEngine.js lo
       // detecte sin tener que volver a traer la tabla entera cada vez.
-      await supabase.from("mm_recurring").update({ deleted: true }).eq("id", r.id);
-    } else {
-      await supabase.from("mm_recurring").update({ next_date: next.toISOString() }).eq("id", r.id);
-    }
+      ? supabase.from("mm_recurring").update({ deleted: true }).eq("id", r.id).eq("next_date", r.next_date).select("id")
+      : supabase.from("mm_recurring").update({ next_date: next.toISOString() }).eq("id", r.id).eq("next_date", r.next_date).select("id");
+    const { data: claimed } = await claimQuery;
+    if (!claimed || claimed.length === 0) continue;
+
+    if (toInsert.length) await supabase.from("mm_transactions").insert(toInsert);
   }
 }
 

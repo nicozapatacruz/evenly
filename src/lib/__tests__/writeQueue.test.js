@@ -17,6 +17,14 @@ describe("isPermanentError", () => {
     expect(isPermanentError(err)).toBe(false);
   });
 
+  // Regresión del /code-review de hoy: un código propio de PostgREST (no
+  // SQLSTATE de Postgres, ej. PGRST116 de .single() con 0 o 2+ filas)
+  // quedaba clasificado transitorio -- se reintentaba en silencio para
+  // siempre, sin avisar nunca y con riesgo de duplicar un insert.
+  it("un código de error de PostgREST (PGRST*, no SQLSTATE) también es permanente", () => {
+    expect(isPermanentError({ code: "PGRST116", message: "JSON object requested, multiple (or no) rows returned" })).toBe(true);
+  });
+
   it("una excepción de red genérica (TypeError, sin .code) es transitoria", () => {
     expect(isPermanentError(new TypeError("Failed to fetch"))).toBe(false);
   });

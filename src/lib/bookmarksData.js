@@ -69,7 +69,17 @@ export async function createBookmark(userId, tx) {
   };
   const existing = await db.mm_bookmarks.where("user_id").equals(userId).toArray();
   const key = bookmarkDuplicateKey(candidate);
-  if (existing.some((b) => bookmarkDuplicateKey(b) === key)) return { duplicate: true };
+  const match = existing.find((b) => bookmarkDuplicateKey(b) === key);
+  if (match) {
+    if (!match.deleted) return { duplicate: true };
+    // Coincide con uno YA BORRADO -- insertar una fila nueva igual
+    // chocaría contra el índice único del servidor (no tiene WHERE, no
+    // distingue borrados). En vez de bloquear para siempre, se "revive" el
+    // que ya existía.
+    const { error: reviveError } = await supabase.from("mm_bookmarks").update({ deleted: false }).eq("id", match.id);
+    if (reviveError) throw reviveError;
+    return { duplicate: false };
+  }
 
   const sortOrder = existing.filter((b) => b.type === tx.type).length;
   const { error } = await supabase.from("mm_bookmarks").insert({ ...candidate, sort_order: sortOrder });

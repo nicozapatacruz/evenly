@@ -253,6 +253,13 @@ function useAuth() {
   }, []);
 
   const logout = useCallback(async () => {
+    // Limpia TODA la copia local (no solo la sesión) -- sin esto, si otra
+    // persona inicia sesión después en el mismo dispositivo/pestaña (sin
+    // recargar la página entera), heredaba cualquier escritura todavía en
+    // `write_queue` (que no tiene columna user_id) y hasta el cartel de
+    // fallos del usuario anterior. Mejor de más (recrear todo de cero con
+    // el próximo login) que arriesgar que se mezclen 2 cuentas.
+    await Promise.all(db.tables.map((t) => t.clear()));
     await supabase.auth.signOut();
     setRecovering(false);
   }, []);
@@ -748,6 +755,14 @@ function AppShell({ session, onLogout, refreshProfile, patchSession }) {
   // importa reaccionar a cambios en el CONJUNTO de grupos (entrar/salir de
   // uno), no en su contenido.
   const groupIdsKey = (groups || []).map((g) => g.id).sort().join(",");
+  // Desuscribirse de un canal es asíncrono -- un broadcast que ya estaba en
+  // tránsito para un grupo del que acabás de salir (o perdiste acceso)
+  // puede llegar igual después de que el cleanup de abajo pidió
+  // desuscribirse. Este ref siempre tiene el conjunto VÁLIDO más reciente,
+  // chequeado dentro del propio handler, para que ese aviso tardío no
+  // resucite un grupo que la UI ya no debería mostrar.
+  const validGroupIdsRef = useRef([]);
+  validGroupIdsRef.current = groupIdsKey ? groupIdsKey.split(",") : [];
   // Reconciliar hacia Money Manager (evenCapital.reload, la cascada
   // completa) es más pesado que refrescar un solo grupo -- si llegan varios
   // avisos seguidos (alguien cargando varios gastos de corrido), se
@@ -759,6 +774,7 @@ function AppShell({ session, onLogout, refreshProfile, patchSession }) {
     const channels = ids.map((id) => supabase
       .channel(`group:${id}`, { config: { private: true } })
       .on("broadcast", { event: "*" }, () => {
+        if (!validGroupIdsRef.current.includes(id)) return;
         reloadGroup(id);
         clearTimeout(reconcileTimerRef.current);
         reconcileTimerRef.current = setTimeout(() => evenCapital?.reload(), 1500);

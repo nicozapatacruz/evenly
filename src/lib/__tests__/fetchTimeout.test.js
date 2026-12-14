@@ -46,4 +46,21 @@ describe("cancelStaleRequests", () => {
   it("no revienta si no hay ningún pedido en curso", () => {
     expect(() => cancelStaleRequests()).not.toThrow();
   });
+
+  // Regresión del /code-review de hoy: una escritura de la cola (writeQueue.js)
+  // puede haber llegado a confirmarse en el servidor justo antes de que esto
+  // la aborte del lado del cliente -- el reintento posterior la duplicaría.
+  // { cancelable: false } es lo que usa writeQueue.js para no quedar
+  // expuesto a esto (sigue teniendo su propio timeout igual).
+  it("{ cancelable: false } no se ve afectado -- sigue en curso después de llamar a cancelStaleRequests", async () => {
+    let capturedSignal;
+    const pending = withTimeout((signal) => {
+      capturedSignal = signal;
+      return new Promise(() => {});
+    }, 60000, { cancelable: false });
+    await Promise.resolve();
+    cancelStaleRequests();
+    expect(capturedSignal.aborted).toBe(false);
+    pending.catch(() => {});
+  });
 });

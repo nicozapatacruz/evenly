@@ -38,7 +38,12 @@ function sinceCursor(query, cursor) {
 export function resolvePullCursor(cursorValue, lastFullPullAt, now = Date.now()) {
   const dueForFullResync = now - (lastFullPullAt || 0) > FULL_RESYNC_INTERVAL_MS;
   if (!cursorValue || dueForFullResync) return null;
-  return new Date(new Date(cursorValue).getTime() - CURSOR_OVERLAP_MS).toISOString();
+  const parsed = new Date(cursorValue).getTime();
+  // Un cursor corrupto (no debería pasar nunca, pero si pasa) es mejor
+  // tratarlo como "sin cursor" -- un pull completo de más, no reventar
+  // runFullSync entero y dejar el sync trabado hasta corregirlo a mano.
+  if (Number.isNaN(parsed)) return null;
+  return new Date(parsed - CURSOR_OVERLAP_MS).toISOString();
 }
 
 // Pura -- el nuevo cursor a guardar es el updated_at más reciente entre las

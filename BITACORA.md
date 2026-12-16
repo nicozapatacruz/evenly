@@ -15,6 +15,22 @@ Reglas:
 
 ---
 
+## 2026-12-16
+
+- Logout inesperado en iPhone (encontrado 2026-12-14, ver `PENDIENTES.md`):
+  la tabla de depuración `client_auth_events` mostró que la app se había
+  recargado de cero después de 38 minutos en segundo plano (sin ningún
+  "volví a estar visible" de por medio, señal de que iOS descargó la
+  página de la memoria), y que `supabase.auth.getSession()` vino vacío
+  justo en ese primer arranque. Coincide con un bug ya reportado por otros
+  usuarios de Supabase en iOS (fuentes en `PENDIENTES.md`): la primera
+  consulta a veces viene vacía por un glitch pasajero, aunque la sesión
+  real siga guardada. Agregado `getSessionWithRetry()` en `EvenlyApp.jsx`
+  -- si el primer intento viene sin sesión, espera 500ms y reintenta una
+  vez antes de mostrar el login. Sin test automático (toca timing real de
+  Supabase, no hay forma de simularlo) -- queda el ítem abierto en
+  `PENDIENTES.md` hasta confirmar con el uso real si bajó la frecuencia.
+
 ## 2026-12-14
 
 - Unificado el bloque de Importe+moneda entre `TransactionForm.jsx` y

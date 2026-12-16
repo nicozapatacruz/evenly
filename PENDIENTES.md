@@ -27,7 +27,7 @@ Lista viva de pendientes del proyecto. Reglas:
 
 ## A. Mejoras pendientes
 
-- [ ] **PRIMERO A HACER MAÑANA: logout inesperado en iPhone -- reintentar `getSession()` al arrancar**
+- [ ] **Logout inesperado en iPhone -- reintentar `getSession()` al arrancar**
 <details open><summary>Ver detalle</summary>
 
 Encontrado 2026-12-14: a Nicolas se le cerró la sesión sola en el iPhone, sin haber tocado "Cerrar sesión". Se revisó la tabla de depuración `client_auth_events` (ver `logAuthEvent` en `EvenlyApp.jsx`, DEBUG TEMPORAL, pendiente de borrar cuando esto se resuelva) con esta consulta:
@@ -62,6 +62,8 @@ Lo clave: entre esos 2 eventos finales **no aparece ningún "visibility: visible
 - Costo real, acotado: unos cientos de milisegundos más de espera antes de mostrar el login, pero SOLO en el caso en que de verdad no hay sesión (ya hoy esa pantalla tarda un poco por el intento de traer el perfil).
 
 **Siguiente paso después de implementarlo:** dejar la tabla `client_auth_events` corriendo un tiempo más para confirmar si baja la frecuencia del problema o sigue pasando igual -- eso ayuda a distinguir cuál de las 2 causas es la real.
+
+**2026-12-16, implementado:** `getSessionWithRetry()` nueva en `EvenlyApp.jsx` -- si el primer `supabase.auth.getSession()` al montar viene sin sesión, espera 500ms y lo vuelve a intentar una vez antes de darla por perdida. Queda abierto este ítem a propósito (no se puede confirmar al instante, hay que esperar a que vuelva a pasar un backgrounding largo real) -- cerrar cuando se confirme que bajó la frecuencia del logout inesperado, o reabrir con más info si sigue pasando igual (ahí sería la otra causa, no el glitch transitorio).
 
 </details>
 

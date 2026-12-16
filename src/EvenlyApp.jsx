@@ -137,6 +137,21 @@ function logAuthEvent(userId, event, detail) {
   supabase.from("client_auth_events").insert({ user_id: userId || null, event, detail }).then(() => {}, () => {});
 }
 
+// Si la app se recargó de cero justo después de estar mucho rato en
+// segundo plano (ej. iOS descargó la página de la memoria), la primera
+// consulta a Supabase a veces viene vacía por un glitch pasajero -- bug ya
+// reportado por otros, aunque la sesión real siga guardada (ver
+// PENDIENTES.md, 2026-12-14). Un segundo intento, medio segundo después,
+// suele encontrarla bien. Si de verdad no hay sesión (logout real, token
+// vencido), este segundo intento también sale vacío y no cambia nada --
+// solo tarda un poco más en confirmarlo.
+async function getSessionWithRetry() {
+  const first = await supabase.auth.getSession();
+  if (first.data.session) return first;
+  await new Promise((resolve) => setTimeout(resolve, 500));
+  return supabase.auth.getSession();
+}
+
 function useAuth() {
   const [session, setSession] = useState(null); // { userId, email, username, displayName, photoUrl, defaultGroupId, evenGroupEnabled } | null
   const [authLoading, setAuthLoading] = useState(true);
@@ -151,7 +166,7 @@ function useAuth() {
     let cancelled = false;
 
     (async () => {
-      const { data: { session: authSession } } = await supabase.auth.getSession();
+      const { data: { session: authSession } } = await getSessionWithRetry();
       if (authSession?.user) {
         lastUserIdRef.current = authSession.user.id; // DEBUG TEMPORAL
         // La app es local-first -- no tiene sentido bloquear el arranque

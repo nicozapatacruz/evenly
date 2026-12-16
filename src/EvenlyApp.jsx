@@ -145,11 +145,20 @@ function logAuthEvent(userId, event, detail) {
 // suele encontrarla bien. Si de verdad no hay sesión (logout real, token
 // vencido), este segundo intento también sale vacío y no cambia nada --
 // solo tarda un poco más en confirmarlo.
-async function getSessionWithRetry() {
+//
+// DEBUG TEMPORAL — logAuthEvent de los 2 intentos (no solo el resultado
+// final), para poder confirmar la próxima vez que esto pase si el
+// reintento de verdad atrapó el glitch o si salió vacío las 2 veces (ahí
+// sería la otra causa, no esta). Borrar junto con el resto de
+// logAuthEvent una vez resuelto -- ver su propio comentario más arriba.
+async function getSessionWithRetry(fallbackUserId) {
   const first = await supabase.auth.getSession();
   if (first.data.session) return first;
+  logAuthEvent(fallbackUserId, "getSessionRetry:emptyFirstTry", document.visibilityState);
   await new Promise((resolve) => setTimeout(resolve, 500));
-  return supabase.auth.getSession();
+  const second = await supabase.auth.getSession();
+  logAuthEvent(fallbackUserId, second.data.session ? "getSessionRetry:recovered" : "getSessionRetry:stillEmpty", document.visibilityState);
+  return second;
 }
 
 function useAuth() {
@@ -166,7 +175,7 @@ function useAuth() {
     let cancelled = false;
 
     (async () => {
-      const { data: { session: authSession } } = await getSessionWithRetry();
+      const { data: { session: authSession } } = await getSessionWithRetry(lastUserIdRef.current);
       if (authSession?.user) {
         lastUserIdRef.current = authSession.user.id; // DEBUG TEMPORAL
         // La app es local-first -- no tiene sentido bloquear el arranque

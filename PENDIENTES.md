@@ -65,6 +65,8 @@ Lo clave: entre esos 2 eventos finales **no aparece ningún "visibility: visible
 
 **2026-12-16, implementado:** `getSessionWithRetry()` nueva en `EvenlyApp.jsx` -- si el primer `supabase.auth.getSession()` al montar viene sin sesión, espera 500ms y lo vuelve a intentar una vez antes de darla por perdida. Queda abierto este ítem a propósito (no se puede confirmar al instante, hay que esperar a que vuelva a pasar un backgrounding largo real) -- cerrar cuando se confirme que bajó la frecuencia del logout inesperado, o reabrir con más info si sigue pasando igual (ahí sería la otra causa, no el glitch transitorio).
 
+**2026-12-16, agregado registro de los 2 intentos:** para no depender solo de "¿me volvió a pasar o no?", `getSessionWithRetry` ahora deja 2 eventos nuevos en `client_auth_events` (`getSessionRetry:emptyFirstTry`, y después `getSessionRetry:recovered` o `getSessionRetry:stillEmpty` según cómo salió el segundo intento) -- la próxima vez que esto pase, la misma consulta SQL de más arriba va a mostrar directamente si el reintento atrapó el glitch o no, sin tener que adivinar.
+
 </details>
 
 - [x] ~~15 bugs encontrados por /code-review (nivel max) sobre lo del 2026-12-13~~
